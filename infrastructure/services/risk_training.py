@@ -1,5 +1,5 @@
 """
-Entraînement du Random Forest de risque de panne à 30 jours (hors requête web).
+Entraînement du Random Forest de risque de panne à 30 jours (commande train_models ou page Intelligence artificielle).
 
 Jeu de données : pour chaque équipement, une « photo » par mois sur les 24 derniers mois.
 - Variables (MODEL_FEATURES) calculées avec les seules interventions ANTÉRIEURES à la photo.
