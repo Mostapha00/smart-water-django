@@ -13,7 +13,7 @@ from unittest import mock, skipUnless
 
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.template import Context, Template
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -22,7 +22,7 @@ from django.utils import timezone
 from consumption.models import MeterReading, WaterMeter
 from consumption.services import anomaly, forecasting
 from infrastructure.models import MaintenanceWork
-from infrastructure.services import risk
+from infrastructure.services import ml_checks, risk, risk_training
 from infrastructure.services.artifacts import artifact_path, is_ml_version
 from infrastructure.services.risk_training import build_dataset, train_failure_model
 from sustainability.models import AuditReport, SustainabilityProject
@@ -100,6 +100,7 @@ class FailureRiskTests(MLTestCase):
         f = risk.features(pipe, as_of=as_of)
         self.assertEqual(f["interventions_2y"], 2)  # pannes à J-400 et J-600 seulement
         self.assertGreater(f["days_since_last"], 90)
+        self.assertEqual(f["days_since_failure"], 100)  # la panne à J-400 vue depuis J-300
 
     def test_dataset_labels_failures_in_the_next_30_days(self):
         X, y = build_dataset()
@@ -117,6 +118,49 @@ class FailureRiskTests(MLTestCase):
         self.assertGreater(old_risk, new_risk)
         html = Template("{% load aquamind_ml %}{% ml_badge v %}").render(Context({"v": self.old[0].model_version}))
         self.assertIn("démo", html)
+        e = result["evaluation"]  # testé sur les 6 derniers mois, jamais vus, et comparé à la règle
+        self.assertEqual((e["test_months"], e["test_positives"]), (6, 3))
+        self.assertGreaterEqual(e["auc_model"], e["auc_rule"] - risk_training.AUC_TOLERANCE)
+
+    @skipUnless(HAS_SKLEARN, "scikit-learn n'est pas installé")
+    def test_older_or_more_failures_never_lowers_the_risk(self):
+        train_failure_model()
+        artifact = risk.load_model()
+        model, feats = artifact["model"], artifact["features"]
+
+        def proba(**values):
+            row = {"age_years": 10, "corrective_2y": 1, "days_since_failure": 200, "preventive_2y": 0, "is_pump": 0,
+                   "is_metal": 0, **values}
+            return model.predict_proba([[row[k] for k in feats]])[0][1]
+
+        by_age = [proba(age_years=a) for a in range(0, 50, 5)]
+        by_failures = [proba(corrective_2y=n) for n in range(6)]
+        by_recency = [proba(days_since_failure=d) for d in (3650, 365, 90, 30, 5)]
+        for series in (by_age, by_failures, by_recency):
+            self.assertEqual(series, sorted(series), series)
+
+    @skipUnless(HAS_SKLEARN, "scikit-learn n'est pas installé")
+    def test_a_model_clearly_worse_than_the_rule_is_not_activated(self):
+        train_failure_model()
+        self.assertTrue(artifact_path(risk.ARTIFACT).exists())
+
+        class Backwards:  # classe les équipements neufs comme les plus risqués
+            classes_ = [0, 1]
+
+            def fit(self, X, y):
+                return self
+
+            def predict_proba(self, X):
+                import numpy as np
+
+                age = np.array([row[0] for row in X], dtype=float)
+                return np.column_stack([age / 100, 1 - age / 100])
+
+        with mock.patch.object(risk_training, "_new_model", Backwards), self.assertRaisesMessage(ValidationError, "non activé"):
+            train_failure_model()
+        self.assertFalse(artifact_path(risk.ARTIFACT).exists())  # l'ancien modèle est retiré aussi
+        self.old[0].predict_failure_30d()
+        self.assertEqual(self.old[0].model_version, risk.BASELINE_VERSION)
 
     def test_without_history_training_is_refused_and_rule_is_used(self):
         MaintenanceWork.objects.all().delete()
@@ -156,6 +200,22 @@ class AnomalyTests(MLTestCase):
         self.assertEqual(result["anomalies"], 1)
         self.assertIsNone(readings[self.meters[0].pk][0].is_anomaly)  # premier relevé : rien à comparer
 
+    @skipUnless(HAS_SKLEARN, "scikit-learn n'est pas installé")
+    def test_seasonal_peaks_are_not_leaks_but_a_leak_in_season_is(self):
+        """Arrosage l'été chaque année : normal. Une seule année anormale ne crée pas de fausse alerte ailleurs."""
+        def garden(i, month):
+            return 10 * (2.5 if month in (7, 8, 9) else 1) * (1 + 0.03 * ((i % 3) - 1))
+
+        make_history(self.meters[0], garden, months=36)
+        make_history(self.meters[1], lambda i, month: garden(i, month) * (1.8 if i == 29 else 1), months=36)  # fuite en été
+        make_history(self.meters[2], self.steady(20, drop_at=33), months=36)  # fermeture exceptionnelle une année
+        anomaly.analyze()
+        flagged = {m.serial_number: [i for i, r in enumerate(m.readings.order_by("recorded_at")) if r.is_anomaly]
+                   for m in self.meters}
+        self.assertEqual(flagged, {"M-0": [], "M-1": [30], "M-2": []})
+        leak = self.meters[1].readings.order_by("recorded_at")[30]
+        self.assertEqual(timezone.localtime(leak.recorded_at).month, 9)  # relevé du 1er septembre : août, en pleine saison
+
     def test_too_little_data_uses_the_rule(self):
         make_history(self.meters[0], self.steady(5, spike_at=3), months=4)
         self.assertEqual(anomaly.analyze()["version"], anomaly.RULE_VERSION)
@@ -188,6 +248,16 @@ class ForecastTests(MLTestCase):
         for i, (base, category) in enumerate(((1, "public"), (5, "household"), (20, "commercial"), (60, "industrial"))):
             meter = WaterMeter.objects.create(zone=zone, serial_number=f"F-{i}", customer_category=category)
             make_history(meter, lambda j, month, b=base: b * (0.3 if month in (8, 9) else 1.0) * (1 + 0.02 * ((j % 4) - 1.5)))
+
+    def test_features_use_the_month_actually_consumed_and_last_year(self):
+        meter = WaterMeter.objects.get(serial_number="F-2")
+        rates = forecasting._rates(meter)
+        self.assertEqual(timezone.localtime(rates[0][0]).month, 3)  # relevés du 1er mars et du 1er avril : mars consommé
+        s = forecasting.build_samples([meter])
+        self.assertEqual([row[0] for row in s["X_train"][:3]], [4, 5, 6])
+        self.assertTrue(all(row[4] != row[4] for row in s["X_train"][:11]))  # NaN : pas encore un an d'historique
+        july = next(row for row in s["X_train"][11:] if row[0] == 7)
+        self.assertAlmostEqual(july[4], 0.3, delta=0.02)  # juillet de l'an dernier : 30 % du niveau habituel
 
     def test_lightgbm_beats_the_average_and_is_used(self):
         result = forecasting.train_consumption_model()
@@ -232,6 +302,15 @@ class OptimizationAndPdfTests(MLTestCase):
         self.assertEqual(result["solver"], "PuLP")
         self.assertEqual(sorted(p.name for p in result["projects"]), ["B", "C"])
         self.assertEqual(result["savings"], Decimal("90"))
+        self.assertEqual(([p.name for p in result["greedy_projects"]], result["greedy_savings"]), (["A"], Decimal("61")))
+
+    def test_optimization_page_compares_with_the_simple_ranking(self):
+        for name, cost, saving in (("A", 60, 61), ("B", 50, 45), ("C", 50, 45)):
+            SustainabilityProject.objects.create(site=self.site, name=name, budget_tnd=cost, expected_savings_m3=saving)
+        self.client.force_login(User.objects.create_superuser("admin", "a@example.tn", "x-Pass-12345"))
+        response = self.client.post(reverse("sustainability:optimize"),
+                                    {"site": self.site.pk, "budget_tnd": 100, "objective": "water_savings"}, follow=True)
+        self.assertContains(response, "aurait retenu 1 projet(s) pour 61 m³. PuLP économise 29 m³ de plus")
 
     def test_without_pulp_greedy_is_used_and_labelled(self):
         SustainabilityProject.objects.create(site=self.site, name="A", budget_tnd=10, expected_savings_m3=5)
@@ -251,6 +330,50 @@ class OptimizationAndPdfTests(MLTestCase):
             response = self.client.get(reverse("sustainability:audit_pdf", args=[report.pk]), follow=True)
         self.assertRedirects(response, reverse("sustainability:audit_list"))
         self.assertContains(response, "ReportLab absent")
+
+
+class CheckModelsTests(MLTestCase):
+    """python manage.py check_ml et le bouton « Vérifier les modèles » : cas contrôlés, rien n'est modifié."""
+
+    def test_untrained_models_fail_with_the_reason(self):
+        out = StringIO()
+        try:
+            call_command("check_ml", stdout=out)
+            failed = False
+        except CommandError:
+            failed = True
+        status = {c["key"]: c["status"] for c in ml_checks.last_report()["checks"]}
+        self.assertEqual(status["potability"], "pass")
+        self.assertEqual(failed, HAS_SKLEARN or HAS_LIGHTGBM)  # sans les paquets : « ignoré », pas « en échec »
+        if HAS_SKLEARN:
+            self.assertEqual((status["failure"], status["anomaly"]), ("fail", "pass"))
+            self.assertIn("Aucun Random Forest actif", out.getvalue())
+        else:
+            self.assertEqual((status["failure"], status["anomaly"]), ("skip", "skip"))
+
+    @skipUnless(HAS_SKLEARN and HAS_LIGHTGBM, "requirements-ml.txt non installé")
+    def test_every_model_passes_on_the_demo_data_and_nothing_is_changed(self):
+        call_command("seed_demo", verbosity=0)
+        call_command("seed_tekup", verbosity=0)
+        call_command("train_models", stdout=StringIO())
+        counts = (WaterMeter.objects.count(), MeterReading.objects.count(), MaintenanceWork.objects.count())
+        out = StringIO()
+        call_command("check_ml", stdout=out)
+        self.assertIn("5 OK, 0 en échec", out.getvalue())
+        self.assertIn("Hausse soudaine de +60 % au dernier relevé : signalée", out.getvalue())
+        self.assertEqual(counts, (WaterMeter.objects.count(), MeterReading.objects.count(), MaintenanceWork.objects.count()))
+        self.assertFalse(WaterMeter.objects.filter(serial_number__startswith="VERIF-IA").exists())
+
+    def test_the_page_button_is_for_administrators(self):
+        url = reverse("infrastructure:ml_check")
+        self.client.force_login(User.objects.create_user("reader", password="x-Pass-12345"))
+        self.assertEqual(self.client.post(url).status_code, 403)
+        self.assertNotContains(self.client.get(reverse("infrastructure:ml_overview")), url)
+        self.client.force_login(User.objects.create_user("staff", password="x-Pass-12345", is_staff=True))
+        response = self.client.post(url, follow=True)
+        self.assertRedirects(response, reverse("infrastructure:ml_overview") + "#verification")
+        self.assertContains(response, "Potabilité · seuils réglementaires")
+        self.assertEqual(ml_checks.last_report()["by"], "staff")
 
 
 class TrainModelsCommandTests(MLTestCase):

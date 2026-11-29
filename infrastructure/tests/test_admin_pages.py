@@ -84,11 +84,15 @@ class MLPageTests(IsolatedMLDir):
     @skipUnless(HAS_SKLEARN, "requirements-ml.txt non installé")
     def test_training_from_the_page_activates_the_models_like_the_command(self):
         call_command("seed_demo", verbosity=0)
-        call_command("seed_tekup", verbosity=0)  # 6 pannes passées à eux deux : assez pour entraîner (démo)
+        call_command("seed_tekup", verbosity=0)  # 3 ans d'interventions simulées : plus de 30 pannes à apprendre
         self.client.force_login(self.admin)
         response = self.client.post(self.train_url, {"mode": "full"}, follow=True)
         self.assertContains(response, "Random Forest · risque de panne : Entraîné, version random-forest-")
-        self.assertContains(response, "Modèle IA · démo")  # 4 pannes seulement dans la démo
+        self.assertContains(response, "LightGBM · prévision de consommation : Entraîné, version lightgbm-")
+        cards = {card["key"]: card for card in response.context["cards"]}
+        self.assertEqual((cards["failure"]["state"], cards["forecast"]["state"], cards["anomaly"]["state"]),
+                         ("active", "active", "active"))
+        self.assertContains(response, "Test sur des mois jamais vus")
         self.assertTrue(artifact_path("failure_risk").exists())
         self.assertTrue(all(p.model_version.startswith("random-forest-") for p in WaterPipe.objects.all()))
         self.assertTrue(MeterReading.objects.filter(model_version="isolation-forest-1").exists())

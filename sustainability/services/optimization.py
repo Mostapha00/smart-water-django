@@ -44,14 +44,18 @@ def _greedy_selection(projects, budget):
 
 
 def optimize_projects(projects, budget):
+    """Renvoie la sélection et ses totaux, plus celle du tri glouton (greedy_*) pour comparer."""
     projects = list(projects)
     budget = Decimal(str(budget))
+    greedy = _greedy_selection(projects, budget)
     chosen = _pulp_selection(projects, budget) if projects else []
     solver = "PuLP"
     if chosen is None:
-        chosen, solver = _greedy_selection(projects, budget), "greedy-fallback"
+        chosen, solver = greedy, "greedy-fallback"
     spent = sum((p.budget_tnd for p in chosen), Decimal("0"))
     savings = sum((p.expected_savings_m3 for p in chosen), Decimal("0"))
     annual = sum((p.expected_annual_savings_tnd for p in chosen), Decimal("0"))
     payback = (spent / annual * 12).quantize(Decimal("0.01")) if annual else None
-    return {"projects": chosen, "solver": solver, "total_cost": spent, "savings": savings, "annual_savings": annual, "payback": payback}
+    return {"projects": chosen, "solver": solver, "total_cost": spent, "savings": savings, "annual_savings": annual,
+            "payback": payback, "greedy_projects": greedy,
+            "greedy_savings": sum((p.expected_savings_m3 for p in greedy), Decimal("0"))}

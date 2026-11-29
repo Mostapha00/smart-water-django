@@ -8,12 +8,18 @@
     <h1>Intelligence artificielle</h1>
     <p>Les modèles du projet : ce que chacun fait, s'il est actif, ce qu'il a calculé et où voir ses résultats.</p>
   </div>
-  {% if user.is_superuser %}
+  {% if user.is_staff or user.is_superuser %}
   <div class="aq-page-actions">
+    {% if user.is_staff %}
+    <form method="post" action="{% url 'infrastructure:ml_check' %}" class="m-0" data-aq-busy>{% csrf_token %}
+      <button class="btn btn-outline-success" title="Teste chaque modèle sur des cas dont la bonne réponse est connue, sans rien modifier"><i class="bi bi-clipboard-check"></i>Vérifier les modèles</button></form>
+    {% endif %}
+    {% if user.is_superuser %}
     <form method="post" action="{% url 'infrastructure:ml_train' %}" class="m-0" data-aq-busy>{% csrf_token %}<input type="hidden" name="mode" value="predict">
       <button class="btn btn-outline-primary" title="Recalcule risques, prévisions et fuites avec les modèles actuels"><i class="bi bi-arrow-repeat"></i>Recalculer sans réentraîner</button></form>
     <form method="post" action="{% url 'infrastructure:ml_train' %}" class="m-0" data-aq-busy>{% csrf_token %}<input type="hidden" name="mode" value="full">
       <button class="btn btn-primary" title="Entraîne le Random Forest et LightGBM puis recalcule tout"><i class="bi bi-cpu"></i>Entraîner les modèles</button></form>
+    {% endif %}
   </div>
   {% endif %}
 </div>
@@ -58,7 +64,8 @@
     </div>
     <div class="aq-step">
       <span class="aq-step-n">3</span>
-      <div><div class="fw-semibold">Lire les résultats</div>
+      <div><div class="fw-semibold">Vérifier et lire les résultats</div>
+        <div class="small text-body-secondary mb-1">« Vérifier les modèles » (ou <code>python manage.py check_ml</code>) teste chaque modèle sur des cas dont la bonne réponse est connue, sans rien modifier.</div>
         <div class="small text-body-secondary">Chaque résultat affiché dans l'application porte un badge :
           <span class="badge text-bg-success">Modèle IA</span> <span class="badge text-bg-warning">Modèle IA · démo</span> <span class="badge text-bg-secondary">Règle</span>.
           Les liens « Où le voir » de chaque carte mènent aux pages concernées.</div></div>
@@ -105,6 +112,27 @@
   </section>
   {% endfor %}
 </div>
+
+<section class="aq-panel mt-4" id="verification">
+  <div class="aq-panel-head"><h2><i class="bi bi-clipboard-check"></i>Vérification des modèles</h2>{% if check %}<span class="small text-body-secondary">{{ check.ran_at|date:"d/m/Y H:i" }} · {{ check.by }} · {{ check.passed }} OK, {{ check.failed }} en échec{% if check.skipped %}, {{ check.skipped }} ignoré(s){% endif %}</span>{% endif %}</div>
+  {% if check %}
+  <div class="aq-ml-body">
+    <p class="small text-body-secondary mb-2">Chaque modèle est testé sur des cas dont la bonne réponse est connue. Les compteurs de test sont créés puis effacés : rien n'est modifié.</p>
+    {% for c in check.checks %}
+    <div class="aq-train-step">
+      <i class="bi {% if c.status == 'pass' %}bi-check-circle-fill text-success{% elif c.status == 'fail' %}bi-x-circle-fill text-danger{% else %}bi-dash-circle-fill text-warning{% endif %}"></i>
+      <div><div class="fw-semibold">{{ c.title }} <span class="aq-pill {% if c.status == 'pass' %}green{% elif c.status == 'fail' %}red{% else %}amber{% endif %}">{% if c.status == 'pass' %}OK{% elif c.status == 'fail' %}Échec{% else %}Ignoré{% endif %}</span></div>
+        {% for level, text in c.lines %}
+        <div class="small aq-check-line{% if level == 'fail' %} text-danger{% elif level == 'warn' %} text-warning-emphasis{% elif level == 'info' %} text-body-secondary{% endif %}"><i class="bi {% if level == 'ok' %}bi-check2 text-success{% elif level == 'fail' %}bi-x-lg{% elif level == 'warn' %}bi-exclamation-triangle{% else %}bi-info-circle{% endif %}"></i><span>{{ text }}</span></div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="aq-empty"><i class="bi bi-clipboard-check"></i>Aucune vérification enregistrée.{% if user.is_staff %} Cliquez sur « Vérifier les modèles ».{% else %} Un administrateur peut la lancer.{% endif %}</div>
+  {% endif %}
+</section>
 
 <section class="aq-panel mt-4">
   <div class="aq-panel-head"><h2><i class="bi bi-journal-check"></i>Dernier entraînement</h2>{% if report %}<span class="small text-body-secondary">{{ report.ran_at|date:"d/m/Y H:i" }} · {{ report.by }}</span>{% endif %}</div>

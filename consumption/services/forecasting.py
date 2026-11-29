@@ -4,22 +4,28 @@ Prévision de consommation par LightGBM (un modèle commun à tous les compteurs
 Les relevés sont mensuels et les compteurs très différents (une école consomme 100 fois moins qu'un
 campus). Le modèle n'apprend donc pas des m³ mais un MULTIPLICATEUR par rapport au niveau habituel du
 compteur (médiane de son historique, peu sensible aux vacances), par exemple « en juillet, × 0,3 » :
-- month          : mois de la période (saisonnalité : vacances, été) ;
-- days           : durée de la période ;
-- category       : catégorie d'abonné (ménage, commercial, industriel, service public) ;
-- last_vs_level  : dernière période / niveau habituel (tendance).
+- month              : mois du MILIEU de la période (le mois réellement consommé : un relevé du 1er novembre
+                       couvre octobre) ;
+- days               : durée de la période ;
+- category           : catégorie d'abonné (ménage, commercial, industriel, service public) ;
+- last_vs_level      : dernière période / niveau habituel (tendance) ;
+- last_year_vs_level : même période un an plus tôt / niveau habituel (saisonnalité propre au compteur :
+                       un terrain arrosé l'été et un campus fermé l'été ont la même catégorie mais pas le même
+                       profil). Vide (NaN, géré par LightGBM) tant que le compteur n'a pas un an d'historique.
 Prévision = multiplicateur prédit × niveau habituel × horizon (jours).
 
 Il faut au moins un an d'historique pour que chaque mois ait été vu : avant, le modèle fait rarement
 mieux que la règle et reste donc désactivé par la vérification ci-dessous.
 
-Entraînement par « python manage.py train_models » ou par la page Intelligence artificielle. L'erreur est mesurée sur la DERNIÈRE
-période de chaque compteur (jamais vue à l'entraînement) et comparée à la règle « moyenne journalière ».
-Le modèle n'est ACTIVÉ que s'il fait mieux que cette règle ; sinon la règle « average-daily-1 » reste utilisée.
+Entraînement par « python manage.py train_models » ou par la page Intelligence artificielle. L'erreur est mesurée
+sur les TEST_PERIODS DERNIÈRES périodes de chaque compteur (jamais vues à l'entraînement) et comparée à la règle
+« moyenne journalière ». Le modèle n'est ACTIVÉ que s'il fait mieux que cette règle ; sinon la règle
+« average-daily-1 » reste utilisée.
 """
 from __future__ import annotations
 
 import math
+from bisect import bisect_left, bisect_right
 from datetime import timedelta
 from statistics import median
 
@@ -29,8 +35,11 @@ from django.utils import timezone
 from infrastructure.services.artifacts import artifact_path, load_artifact, save_artifact
 
 ARTIFACT = "consumption_forecast"
-FEATURES = ["month", "days", "category", "last_vs_level"]
+FEATURES = ["month", "days", "category", "last_vs_level", "last_year_vs_level"]
 MIN_SAMPLES = 30
+TEST_PERIODS = 3
+YEAR_DAYS = 365.25
+SEASON_TOLERANCE_DAYS = 20
 EPS = 1e-6
 
 
@@ -41,24 +50,38 @@ def _categories():
 
 
 def _rates(meter):
+    """[(milieu de la période, durée en jours, m³/jour)] dans l'ordre chronologique."""
     readings = sorted(meter.readings.all(), key=lambda r: (r.recorded_at, r.pk))
     out = []
     for prev, cur in zip(readings, readings[1:]):
         days = (cur.recorded_at - prev.recorded_at).total_seconds() / 86400
         volume = float(cur.index_m3 - prev.index_m3)
         if days > 0 and volume >= 0:
-            out.append((cur.recorded_at, days, volume / days))
+            out.append((cur.recorded_at - timedelta(days=days / 2), days, volume / days))
     return out
 
 
-def _row(when, days, category, history):
-    """(variables, niveau habituel) pour une période qui se termine à `when`, à partir des taux passés."""
-    level = median(history)
-    return [timezone.localtime(when).month, days, category, history[-1] / (level + EPS)], level
+def _last_year(mid, history):
+    """Consommation journalière de la même période un an avant `mid` (± 20 jours), ou None."""
+    mids = [m.timestamp() for m, _ in history]
+    centre = mid.timestamp() - YEAR_DAYS * 86400
+    lo = bisect_left(mids, centre - SEASON_TOLERANCE_DAYS * 86400)
+    hi = bisect_right(mids, centre + SEASON_TOLERANCE_DAYS * 86400)
+    same = [rate for _, rate in history[lo:hi]]
+    return median(same) if same else None
+
+
+def _row(mid, days, category, history):
+    """(variables, niveau habituel) pour une période centrée sur `mid`, à partir des périodes passées [(milieu, taux)]."""
+    rates = [rate for _, rate in history]
+    level = median(rates)
+    last_year = _last_year(mid, history)
+    return [timezone.localtime(mid).month, days, category, rates[-1] / (level + EPS),
+            last_year / (level + EPS) if last_year is not None else math.nan], level
 
 
 def build_samples(meters):
-    """Échantillons d'entraînement et de test ; test = dernière période de chaque compteur.
+    """Échantillons d'entraînement et de test ; test = les TEST_PERIODS dernières périodes de chaque compteur.
 
     Renvoie un dict : X/y (multiplicateurs) pour l'entraînement, et pour le test X, niveaux, taux réels
     et prévision de la règle « moyenne journalière » (moyenne de toutes les périodes passées).
@@ -68,12 +91,12 @@ def build_samples(meters):
     for meter in meters:
         rates = _rates(meter)
         for i in range(1, len(rates)):
-            when, days, rate = rates[i]
-            history = [r for _, _, r in rates[:i]]
-            row, level = _row(when, days, cats.get(meter.customer_category, -1), history)
-            if i == len(rates) - 1:
+            mid, days, rate = rates[i]
+            history = [(m, r) for m, _, r in rates[:i]]
+            row, level = _row(mid, days, cats.get(meter.customer_category, -1), history)
+            if i >= len(rates) - TEST_PERIODS:
                 s["X_test"].append(row); s["level_test"].append(level); s["rate_test"].append(rate)
-                s["rule_test"].append(sum(history) / len(history))
+                s["rule_test"].append(sum(r for _, r in history) / len(history))
             else:
                 s["X_train"].append(row); s["y_train"].append(rate / (level + EPS))
     return s
@@ -126,8 +149,10 @@ def predict(meter, horizon: int):
     rates = _rates(meter)
     if not rates:
         return None
-    history = [r for _, _, r in rates]
-    row, level = _row(rates[-1][0] + timedelta(days=horizon / 2), horizon,
+    last_mid, last_days, _ = rates[-1]
+    last_reading = last_mid + timedelta(days=last_days / 2)
+    history = [(m, r) for m, _, r in rates]
+    row, level = _row(last_reading + timedelta(days=horizon / 2), horizon,
                       artifact["categories"].get(meter.customer_category, -1), history)
     try:
         multiplier = float(artifact["model"].predict([row])[0])

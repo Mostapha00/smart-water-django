@@ -30,6 +30,7 @@ python manage.py createsuperuser
 python manage.py seed_demo    # site de démonstration « École primaire Ennour »
 python manage.py seed_tekup   # site « Technopole El Ghazala » (données estimées)
 python manage.py train_models # entraîne les modèles d'IA et recalcule les prédictions
+python manage.py check_ml     # vérifie chaque modèle sur des cas connus (5 OK attendus)
 python manage.py runserver
 ```
 
@@ -37,7 +38,7 @@ Ouvrir http://127.0.0.1:8000, se connecter, puis tester les modules depuis la na
 
 Deux pages transversales, dans le menu *Pilotage* :
 
-- **Intelligence artificielle** (`/infrastructure/ia/`, tout utilisateur connecté) : pour chaque modèle, ce qu'il fait, s'il est actif ou remplacé par sa règle, ses chiffres d'entraînement, ses derniers résultats et les pages où les voir. Un superutilisateur y trouve les boutons **Entraîner les modèles** et **Recalculer sans réentraîner** (même traitement que `train_models`).
+- **Intelligence artificielle** (`/infrastructure/ia/`, tout utilisateur connecté) : pour chaque modèle, ce qu'il fait, s'il est actif ou remplacé par sa règle, ses chiffres d'entraînement, ses derniers résultats et les pages où les voir. Un administrateur y trouve **Vérifier les modèles** (même traitement que `check_ml`) ; un superutilisateur, en plus, **Entraîner les modèles** et **Recalculer sans réentraîner** (même traitement que `train_models`).
 - **Vue d'ensemble** (`/infrastructure/vue-ensemble/`, administrateurs `is_staff` uniquement) : tous les sites, équipements (caractéristiques, âge, statut, risque de panne, dernière intervention, coût de remplacement), compteurs (dernier relevé, prévision, fuites, incident) et interventions ouvertes, avec filtres, tri et export CSV (ouvrable dans Excel).
 
 Pour donner les droits d'administrateur à un compte existant :
@@ -49,7 +50,7 @@ python manage.py shell -c "from django.contrib.auth.models import User; User.obj
 ### Parcours de démonstration (scénario du dossier : une fuite)
 
 1. **Enregistrer** : *Consommation › Compteurs › MTR-GHZ-06*. Les relevés, la consommation de chaque période, la prévision et la détection de fuites sont affichés ; « Importer » accepte un CSV `recorded_at,index_m3` (un fichier déjà importé peut être réimporté sans doublon).
-2. **Enquêter** : le dernier relevé est inhabituel (+44 %) → l'incident de fuite est ouvert automatiquement (*Qualité & fuites › Incidents*), avec la preuve copiée. « Compléter » assigne un technicien et la canalisation suspectée. Une analyse d'eau qui enfreint une règle **critique** ouvre aussi un incident.
+2. **Enquêter** : le dernier relevé est signalé (environ 3 000 m³ en octobre contre 2 000 les années précédentes) et l'incident FUI-GHZ-001 est en investigation (*Qualité & fuites › Incidents*). Un nouveau relevé anormal sur un compteur sans incident en cours ouvre l'incident automatiquement, avec la preuve copiée : voir le guide [`docs/DEMO_IA.md`](docs/DEMO_IA.md). « Compléter » assigne un technicien et la canalisation suspectée. Une analyse d'eau qui enfreint une règle **critique** ouvre aussi un incident.
 3. **Réparer** : depuis l'incident, « Planifier la réparation » crée l'intervention corrective sur l'équipement suspecté ; sa clôture remet l'équipement en service. La maquette 3D du site montre la fuite.
 4. **Mesurer** : la fiche du site affiche la consommation mesurée par zone (90 derniers jours) ; *Durabilité* compare cibles, projets (optimisation PuLP sous budget) et bénéfices **mesurés**, et produit l'audit PDF de la période choisie.
 
@@ -93,7 +94,18 @@ python manage.py train_models --predict-only # recalcule sans réentraîner
 
 Ou, connecté en superutilisateur : page **Intelligence artificielle** › « Entraîner les modèles » (quelques secondes sur les données de démonstration). La page montre ensuite le résultat du dernier entraînement.
 
-Les modèles sont enregistrés dans `media/ml/` (non versionné, réglable par `AQUAMIND_ML_DIR`), avec le rapport du dernier entraînement (`last_training.json`). Sans modèle, ou sans `requirements-ml.txt`, chaque fonction utilise une **règle simple** : l'application fonctionne toujours. Chaque page affiche l'origine du résultat : badge vert **Modèle IA**, orange **Modèle IA · démo**, gris **Règle** (balise `{% ml_badge %}`).
+Guide de démonstration pas à pas (soutenance) : [`docs/DEMO_IA.md`](docs/DEMO_IA.md).
+
+### Vérifier que les modèles fonctionnent
+
+```bash
+python manage.py check_ml                     # cas contrôlés sur l'installation réelle, sans rien modifier
+python manage.py test infrastructure.tests.test_ml   # tests des modèles sur des données construites
+```
+
+`check_ml` (ou le bouton **Vérifier les modèles**) teste chaque modèle sur des cas dont la bonne réponse est connue : un tuyau usé doit être plus à risque qu'un neuf, une hausse de +60 % doit ouvrir un incident mais pas une baisse ni un pic saisonnier, un compteur fermé chaque été doit être prévu bas, PuLP doit trouver l'optimum là où le tri simple se trompe, une eau trouble doit perdre un seuil. Les compteurs de test sont créés dans une transaction annulée. Résultat : OK, ÉCHEC (avec la raison) ou IGNORÉ (paquet absent, la règle est utilisée) ; code de sortie 1 en cas d'échec.
+
+Les modèles sont enregistrés dans `media/ml/` (non versionné, réglable par `AQUAMIND_ML_DIR`), avec le rapport du dernier entraînement (`last_training.json`) et de la dernière vérification (`last_check.json`). Sans modèle, ou sans `requirements-ml.txt`, chaque fonction utilise une **règle simple** : l'application fonctionne toujours. Chaque page affiche l'origine du résultat : badge vert **Modèle IA**, orange **Modèle IA · démo**, gris **Règle** (balise `{% ml_badge %}`).
 
 | Fonction | Modèle | Règle de secours | Code |
 | --- | --- | --- | --- |
@@ -105,10 +117,11 @@ Les modèles sont enregistrés dans `media/ml/` (non versionné, réglable par `
 
 Choix importants, à connaître pour la soutenance :
 
-- **Random Forest** : apprend sur des « photos » mensuelles des 24 derniers mois. Étiquette = « une intervention corrective a eu lieu dans les 30 jours ». Chaque photo n'utilise que les interventions **antérieures** (pas de triche). Le statut actuel n'est pas une variable : son historique n'est pas enregistré. Avec moins de 30 pannes, le modèle est marqué **démo** : les données de démonstration n'en ont que 6 (il en faut au moins 3 pour entraîner).
-- **Isolation Forest** : ne demande aucun exemple de fuite. Chaque relevé est comparé au niveau habituel de **son** compteur. Il est signalé seulement s'il est atypique **et** au moins 30 % au-dessus de l'habitude : une baisse n'est pas une fuite, un mois de février plus court non plus. Lancé automatiquement à chaque relevé saisi ou importé. Le score n'est pas une probabilité. Si le **dernier** relevé d'un compteur est signalé, un incident est ouvert (`quality_leaks/services.py`), sans doublon tant qu'un incident est en investigation ; les anciens relevés signalés restent visibles mais n'ouvrent pas d'incident.
-- **LightGBM** : apprend un multiplicateur saisonnier (« en août × 0,3 ») par rapport au niveau habituel du compteur. Il est testé sur le dernier mois de chaque compteur et **activé seulement s'il fait mieux que la moyenne simple**. Avec les 10 mois de données de démonstration, ce n'est pas le cas (un mois jamais vu ne peut pas être appris) : la règle reste utilisée, et `train_models` l'explique. Il faut au moins un an d'historique réel.
-- **PuLP** : trouve la meilleure combinaison de projets, là où le tri glouton peut se tromper (exemple dans `infrastructure/tests/test_ml.py`).
+- **Random Forest** : apprend sur des « photos » mensuelles des 24 derniers mois. Étiquette = « une intervention corrective a eu lieu dans les 30 jours ». Variables : âge, pannes des 2 dernières années, jours depuis la dernière panne, entretiens préventifs, pompe ou canalisation, canalisation métallique (corrosion). Chaque photo n'utilise que les interventions **antérieures** (pas de triche). Le statut actuel n'est pas une variable : son historique n'est pas enregistré. **Contraintes de bon sens** : plus vieux, plus de pannes ou une panne plus récente ne fait jamais baisser le risque. **Évaluation** : un premier modèle apprend sur 18 mois et est testé sur les 6 derniers (jamais vus), comparé à la règle avec l'AUC ; il n'est pas activé s'il fait nettement moins bien (écart > 0,1). Avec moins de 30 pannes, il est marqué **démo**.
+- **Données de démonstration** : `seed_tekup` crée trois ans d'interventions **simulées** (`infrastructure/management/commands/_maintenance_history.py` : pannes plus fréquentes sur le matériel ancien et métallique, en série après une réparation, moins fréquentes sur les pompes entretenues) et trois ans de relevés mensuels saisonniers. Sur ces données, le Random Forest apprend une quarantaine de pannes et fait jeu égal avec la règle experte (AUC ≈ 0,7 pour les deux, à ± 0,1 près) : il retrouve seul ce que la règle code à la main, et apprend en plus la matière et l'effet de l'entretien.
+- **Isolation Forest** : ne demande aucun exemple de fuite. Chaque relevé est comparé à la consommation **attendue** pour **son** compteur à cette période : le même mois des autres années (la médiane générale du compteur comptant pour une voix), sinon sa médiane. Il est signalé seulement s'il est atypique **et** au moins 30 % au-dessus de l'attendu : une baisse n'est pas une fuite, un mois de février plus court non plus, l'arrosage de l'été non plus s'il revient chaque année. Lancé automatiquement à chaque relevé saisi ou importé. Le score n'est pas une probabilité. Si le **dernier** relevé d'un compteur est signalé, un incident est ouvert (`quality_leaks/services.py`), sans doublon tant qu'un incident est en investigation ; les anciens relevés signalés restent visibles mais n'ouvrent pas d'incident.
+- **LightGBM** : apprend un multiplicateur saisonnier (« en août × 0,3 ») par rapport au niveau habituel du compteur, à partir du mois réellement consommé (un relevé du 1er novembre couvre octobre), de la catégorie d'abonné, de la tendance et du même mois l'an dernier. Il est testé sur les 3 derniers mois de chaque compteur et **activé seulement s'il fait mieux que la moyenne simple**. Sur les trois ans de démonstration : 2,8 m³/jour d'erreur contre 7,7 pour la moyenne. Il faut au moins un an d'historique.
+- **PuLP** : trouve la meilleure combinaison de projets, là où le tri glouton peut se tromper. Après chaque optimisation, la page indique ce que le tri simple aurait retenu. Exemple TEK-UP, budget 50 000 TND : 15 300 m³/an avec PuLP contre 12 000 avec le tri simple.
 
 Les tests (`infrastructure/tests/test_ml.py`) vérifient chaque modèle sur des données construites où la bonne réponse est connue, et utilisent un dossier de modèles vide (`config/test_runner.py`) : un modèle entraîné en local ne change jamais le résultat des tests.
 
@@ -134,6 +147,7 @@ GitHub Actions lance les tests à chaque push et pull request (`.github/workflow
 
 - `infrastructure/tests/test_workflows.py` rejoue le scénario complet (relevé → incident → réparation → mesure) et **parcourt toutes les pages** de l'application, en administrateur puis en lecture seule, avec les deux sites de démonstration : une page en erreur, un champ inexistant dans un gabarit, ou un lien visible vers une page interdite fait échouer le test.
 - `infrastructure/tests/test_admin_pages.py` vérifie la page IA (entraînement réservé aux superutilisateurs, rapport du dernier passage) et la vue d'ensemble (réservée aux administrateurs, filtres, export CSV).
+- `infrastructure/tests/test_ml.py` vérifie chaque modèle (contraintes de bon sens, refus d'un modèle moins bon que la règle, pics saisonniers, mois consommé, comparaison PuLP / tri simple) et `check_ml` : 5 OK sur les données de démonstration, sans rien modifier.
 - `config/test_runner.py` isole les tests : dossier de modèles d'IA vide et hachage de mot de passe rapide (tests uniquement).
 
 ## Travailler à quatre avec Git

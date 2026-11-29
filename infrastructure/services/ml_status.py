@@ -13,6 +13,7 @@ from decimal import Decimal
 from django.urls import reverse
 from django.utils import timezone
 
+from . import ml_checks
 from .artifacts import is_ml_version, load_artifact
 from .ml_pipeline import last_report
 
@@ -88,10 +89,14 @@ def failure_card(pkgs, report, user) -> dict:
         m = artifact.get("metrics", {})
         state = "demo" if m.get("demo") else "active"
         top = sorted(m.get("feature_importance", {}).items(), key=lambda kv: kv[1], reverse=True)[:3]
+        ev = m.get("evaluation")
         facts = [
             ("Version", artifact.get("version", "")),
             ("Entraîné le", artifact.get("trained_at")),
             ("Exemples d'apprentissage", f"{m.get('samples', 0)} photos mensuelles, dont {m.get('positives', 0)} suivies d'une panne"),
+            ("Test sur des mois jamais vus", f"AUC {ev['auc_model']} (règle simple : {ev['auc_rule']}) sur les {ev['test_months']} "
+                                             f"derniers mois, {ev['test_positives']} pannes ; 0,5 = hasard, 1 = parfait"
+             if ev else "impossible : trop peu de pannes récentes"),
             ("Variables les plus utiles", ", ".join(f"{k} ({v:.0%})" for k, v in top) or "—"),
         ]
         if state == "demo":
@@ -109,8 +114,10 @@ def failure_card(pkgs, report, user) -> dict:
                 "danger": e.failure_risk_30d >= Decimal("0.6")} for e in equipment]
     return _card(
         "failure", "bi-activity", "Risque de panne à 30 jours", "Random Forest (scikit-learn)", "Infrastructure",
-        "Estime, pour chaque canalisation et pompe, la probabilité d'une panne dans les 30 jours, à partir de son âge "
-        "et de ses interventions passées. Il apprend sur l'historique : « une réparation a-t-elle eu lieu dans le mois ? ».",
+        "Estime, pour chaque canalisation et pompe, le risque d'une panne dans les 30 jours, à partir de son âge, "
+        "de ses pannes et entretiens passés et de sa matière (fonte, acier). Il apprend sur l'historique : "
+        "« une réparation a-t-elle eu lieu dans le mois ? ». Règles de bon sens imposées : plus vieux ou plus de "
+        "pannes ne fait jamais baisser le risque.",
         state, f"{BASELINE_VERSION} : âge, pannes récentes et statut", package=pkgs["sklearn"],
         facts=facts, note=note, split=_split(_versions([WaterPipe.objects, WaterPump.objects])),
         results_title="Équipements les plus à risque", results=results,
@@ -136,7 +143,8 @@ def anomaly_card(pkgs, report, user) -> dict:
         ("Relevés analysés", sum(n for v, n in versions.items() if v)),
         ("Fuites possibles signalées", f"{flagged.count()}, dont {alerts} sur le dernier relevé d'un compteur (alerte en cours)"),
         ("Incidents ouverts automatiquement", f"{auto.count()} ; jamais de doublon si un incident est déjà en cours sur le compteur"),
-        ("Seuil", f"atypique pour le modèle et au moins +{(LEAK_MIN_RATIO - 1) * 100:.0f} % au-dessus de l'habitude du compteur"),
+        ("Seuil", f"atypique pour le modèle et au moins +{(LEAK_MIN_RATIO - 1) * 100:.0f} % au-dessus de la consommation "
+                  "attendue (même mois des autres années : l'arrosage de l'été n'est pas une fuite)"),
     ]
     note = "" if state == "active" else (
         f"Le modèle demande scikit-learn et au moins {MIN_SAMPLES} intervalles entre relevés ; en dessous, la règle est utilisée.")
@@ -169,7 +177,8 @@ def forecast_card(pkgs, report, user) -> dict:
         facts = [
             ("Version", artifact.get("version", "")),
             ("Entraîné le", artifact.get("trained_at")),
-            ("Erreur sur les mois de test", f"{m.get('mae_m3_per_day')} m³/jour (moyenne simple : {m.get('baseline_mae_m3_per_day')})"),
+            ("Erreur sur les mois de test", f"{m.get('mae_m3_per_day')} m³/jour (moyenne simple : {m.get('baseline_mae_m3_per_day')}), "
+                                            f"sur {m.get('test_periods')} mois jamais vus"),
         ]
     else:
         step = _step(report, "forecast")
@@ -245,6 +254,7 @@ def overview(user) -> dict:
         "missing_packages": [p for p in pkgs if not p["installed"]],
         "installed_count": sum(1 for p in pkgs if p["installed"]),
         "report": report,
+        "check": ml_checks.last_report(),
         "cards": cards,
         "ml_active": sum(1 for c in cards if c["state"] in ("active", "demo", "solver")),
     }

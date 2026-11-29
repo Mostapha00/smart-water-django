@@ -11,6 +11,7 @@ urlpatterns = [
     path("vue-ensemble/equipements.csv", views.overview_csv, name="overview_csv"),
     path("ia/", views.ml_overview, name="ml_overview"),
     path("ia/entrainer/", views.ml_train, name="ml_train"),
+    path("ia/verifier/", views.ml_check, name="ml_check"),
     # Sites
     path("sites/", views.SiteListView.as_view(), name="site_list"),
     path("sites/nouveau/", views.SiteCreateView.as_view(), name="site_create"),

@@ -6,6 +6,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMix
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
+from django.utils.formats import number_format
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
 from infrastructure.models import Site
@@ -184,6 +185,11 @@ def dashboard(request):
     return render(request, "sustainability/dashboard.html", {"metrics": executive_metrics(site), "site": site, "sites": Site.objects.all()})
 
 
+def _m3(value) -> str:
+    """12000 -> « 12 000 » (séparateur de milliers français)."""
+    return number_format(value, 0, force_grouping=True)
+
+
 @login_required
 @permission_required("sustainability.add_optimizationrun", raise_exception=True)
 def optimize(request):
@@ -200,6 +206,13 @@ def optimize(request):
         run.projected_annual_savings_tnd, run.payback_months = result["annual_savings"], result["payback"]
         run.created_by = request.user
         run.save()
+        if result["solver"] == "PuLP" and result["projects"]:
+            gain = result["savings"] - result["greedy_savings"]
+            greedy = f"{len(result['greedy_projects'])} projet(s) pour {_m3(result['greedy_savings'])} m³"
+            messages.info(request, (
+                f"Comparaison : un tri simple « meilleur rapport m³/TND d'abord » aurait retenu {greedy}. "
+                + (f"PuLP économise {_m3(gain)} m³ de plus avec le même budget." if gain > 0
+                   else "Ici, il trouve la même économie que PuLP.")))
         return redirect(run.get_absolute_url())
     return render(request, "sustainability/optimization_form.html", {
         "form": form, **MODULE, "page_title": "Optimiser le budget", "submit_label": "Lancer l'optimisation",

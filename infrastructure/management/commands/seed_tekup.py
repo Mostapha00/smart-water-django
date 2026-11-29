@@ -13,7 +13,10 @@ démonstration, pas des données SONEDE réelles :
   ≈ 15 L/employé/jour, ≈ 120 L/résident/jour en foyer) + climatisation pour les
   bâtiments techniques + arrosage (≈ 5 mm/jour l'été) pour les terrains ;
 - profil saisonnier : vacances universitaires en juillet-août, pic de
-  climatisation et d'arrosage l'été ;
+  climatisation et d'arrosage l'été ; relevés mensuels de janvier 2024 à
+  novembre 2026 (trois étés, pour que les modèles apprennent les saisons) ;
+- historique d'interventions : trois ans SIMULÉS (voir _maintenance_history.py),
+  pour que le Random Forest ait des pannes passées à apprendre ;
 - canalisations : longueurs mesurées à vol d'oiseau sur la carte depuis la
   conduite principale de la technopole, diamètres et matières choisis selon la
   taille du bâtiment et son année de construction (technopole ouverte vers 2000).
@@ -28,6 +31,7 @@ from django.utils import timezone
 
 from accounts.models import NetworkTechnician
 from consumption.models import MeterReading, WaterMeter
+from infrastructure.management.commands._maintenance_history import simulate
 from infrastructure.models import MaintenanceWork, Site, WaterPipe, WaterPump, WaterZone
 from quality_leaks.models import LeakIncident, WaterQualityTest
 from sustainability.models import ConservationTarget, SustainabilityProject
@@ -35,14 +39,31 @@ from sustainability.models import ConservationTarget, SustainabilityProject
 SITE_CODE = "SIT-ARI-GHZ-01"
 P = "GHZ"  # préfixe des références (uniques dans toute la base)
 
-# Profils saisonniers, coefficient par mois de janvier à octobre
+# Profils saisonniers, coefficient par mois de janvier à décembre
 PROFILES = {
-    "univ":   [1.00, 1.00, 1.00, 0.85, 1.00, 0.80, 0.25, 0.20, 0.90, 1.00],
-    "office": [0.90, 0.90, 0.95, 1.00, 1.05, 1.15, 1.20, 1.10, 1.05, 1.00],
-    "dorm":   [1.00, 1.00, 1.00, 0.90, 1.00, 0.85, 0.30, 0.25, 0.80, 1.00],
-    "cool":   [0.90, 0.90, 0.95, 1.00, 1.10, 1.25, 1.40, 1.40, 1.20, 1.00],
-    "garden": [0.30, 0.30, 0.50, 0.80, 1.20, 1.60, 1.90, 1.90, 1.30, 0.70],
+    "univ":   [1.00, 1.00, 1.00, 0.85, 1.00, 0.80, 0.25, 0.20, 0.90, 1.00, 1.00, 0.80],
+    "office": [0.90, 0.90, 0.95, 1.00, 1.05, 1.15, 1.20, 1.10, 1.05, 1.00, 0.95, 0.90],
+    "dorm":   [1.00, 1.00, 1.00, 0.90, 1.00, 0.85, 0.30, 0.25, 0.80, 1.00, 1.00, 0.75],
+    "cool":   [0.90, 0.90, 0.95, 1.00, 1.10, 1.25, 1.40, 1.40, 1.20, 1.00, 0.95, 0.90],
+    "garden": [0.30, 0.30, 0.50, 0.80, 1.20, 1.60, 1.90, 1.90, 1.30, 0.70, 0.40, 0.30],
 }
+FIRST_READING, LAST_READING = date(2024, 1, 1), date(2026, 11, 1)  # index au 1er de chaque mois
+LEAK_MONTH = date(2026, 10, 1)  # octobre 2026 : fuite simulée sur la conduite acier de la cité U (zone Z-06)
+
+# Projets candidats pour l'optimisation sous budget (en plus du remplacement de CND-07, déjà approuvé).
+# nom, type, description, budget (TND), économie (m³/an), gain annuel (TND)
+PROJECTS = [
+    ("Réducteurs de débit dans les sanitaires TEK-UP et ESPRIT", "low_flow",
+     "Aérateurs 6 L/min et chasses double débit dans les blocs sanitaires.", 9000, 3200, 4000),
+    ("Arrosage goutte-à-goutte programmé — terrains Olympico", "low_flow",
+     "Remplacer l'arrosage par aspersion des abords par du goutte-à-goutte avec programmateur.", 7500, 2300, 2900),
+    ("Remplacement de la conduite fonte de Sup'Com (CND-06)", "retrofit",
+     "Conduite fonte de 2001, déjà réparée : remplacement par du PEHD DN110.", 19500, 5600, 7000),
+    ("Recyclage des eaux grises de la cité U", "greywater",
+     "Récupérer l'eau des douches pour les chasses d'eau des foyers.", 24000, 7000, 8700),
+    ("Récupération des eaux pluviales — terrains Olympico", "rainwater",
+     "Citerne de 150 m³ alimentée par les toitures des vestiaires, pour l'arrosage.", 18000, 4100, 5100),
+]
 
 # code, nom, usage, pression (bar), forme 3D, étages, pos_x, pos_y, catégorie, m³/mois de base, profil
 # Rangée du fond (pos_y = -9) = nord de la carte ; rangée de devant (-1.5) = sud, côté branchement SONEDE.
@@ -175,12 +196,19 @@ class Command(BaseCommand):
                 MaintenanceWork.objects.create(
                     technician=tarek, maintenance_type="corrective", scheduled_at=aware(day),
                     completed_at=aware(day + timedelta(days=1), 15), cost_tnd=Decimal(cost), work_summary=summary, **target)
+            # Trois ans d'interventions simulées (pannes plus fréquentes sur le matériel ancien, entretien des pompes).
+            simulate(list(pipes.values()) + list(pumps.values()), tarek, sana, today=today)
 
         for eq in list(pipes.values()) + list(pumps.values()):
             eq.predict_failure_30d()
 
-        # Compteurs + relevés mensuels estimés (index au 1er de chaque mois, janvier → novembre 2026)
+        # Compteurs + relevés mensuels estimés (index au 1er de chaque mois, janvier 2024 → novembre 2026)
         rng = random.Random(2088)
+        months = []
+        day = FIRST_READING
+        while day <= LAST_READING:
+            months.append(day)
+            day = date(day.year + day.month // 12, day.month % 12 + 1, 1)
         meters = {}
         for code, zone in zones.items():
             category, base, profile = meta[code]
@@ -190,16 +218,15 @@ class Command(BaseCommand):
             )
             meters[code] = meter
             index = Decimal(rng.randint(8000, 60000))
-            months = [date(2026, m, 1) for m in range(1, 12)]
             MeterReading.objects.update_or_create(
                 meter=meter, recorded_at=aware(months[0]), defaults={"index_m3": index, "source": "estimation"})
-            for i, coef in enumerate(PROFILES[profile]):
-                volume = base * coef * rng.uniform(0.94, 1.06)
-                if code == "Z-06" and i == 9:  # octobre : fuite simulée sur la conduite acier de la cité U
+            for start, end in zip(months, months[1:]):
+                volume = base * PROFILES[profile][start.month - 1] * rng.uniform(0.94, 1.06)
+                if code == "Z-06" and start == LEAK_MONTH:
                     volume *= 1.35
                 index += Decimal(str(round(volume, 3)))
                 MeterReading.objects.update_or_create(
-                    meter=meter, recorded_at=aware(months[i + 1]), defaults={"index_m3": index, "source": "estimation"})
+                    meter=meter, recorded_at=aware(end), defaults={"index_m3": index, "source": "estimation"})
             meter.forecast_consumption()
 
         quality, _ = WaterQualityTest.objects.update_or_create(
@@ -241,6 +268,13 @@ class Command(BaseCommand):
                       "expected_annual_savings_tnd": Decimal("8100"),
                       "status": SustainabilityProject.Status.APPROVED, "start_date": date(2026, 12, 1)},
         )
+        for name, kind, description, budget, savings, annual in PROJECTS:
+            SustainabilityProject.objects.update_or_create(
+                site=site, name=name,
+                defaults={"project_type": kind, "description": description, "budget_tnd": Decimal(budget),
+                          "expected_savings_m3": Decimal(savings), "expected_annual_savings_tnd": Decimal(annual),
+                          "status": SustainabilityProject.Status.PROPOSED},
+            )
 
         if opts["verbosity"]:
             self.stdout.write(self.style.SUCCESS(

@@ -282,6 +282,8 @@ a.aq-row:hover { background: var(--aq-bg); }
 .aq-train-step { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid #eef2f7; }
 .aq-train-step:last-child { border-bottom: 0; }
 .aq-train-step > i { font-size: 1.1rem; margin-top: 1px; }
+.aq-check-line { display: flex; gap: 6px; align-items: flex-start; margin-top: 2px; }
+.aq-check-line > i { flex: none; margin-top: 2px; }
 .aq-kpi-value-sm { font-size: 1.25rem; padding-top: 4px; }
 
 /* Vue d'ensemble administrateur */

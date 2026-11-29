@@ -2,15 +2,19 @@
 Détection de consommations anormales (fuites possibles) sur les relevés de compteurs.
 
 Isolation Forest (non supervisé : aucun exemple de fuite n'est nécessaire), ajusté sur les intervalles
-entre relevés de TOUS les compteurs. Chaque intervalle est décrit par rapport au niveau habituel de
-son compteur, pour comparer une usine et une école :
-- log_ratio_median : consommation journalière / médiane du compteur (en log) ;
-- log_change       : consommation journalière / celle de l'intervalle précédent (en log).
+entre relevés de TOUS les compteurs. Chaque intervalle est comparé à la consommation ATTENDUE pour ce
+compteur à cette période, pour comparer une usine et une école, et l'été à l'hiver :
+- attendue = médiane de la MÊME période (± 20 jours) des autres années du compteur, où la médiane
+  générale du compteur compte pour une voix de plus (sans autre année : la médiane générale). Ainsi
+  l'arrosage de juillet ou la fermeture d'août d'une université ne sont pas des fuites s'ils se
+  répètent chaque année, et une seule année anormale ne fausse pas l'attente des autres ;
+- écart       : consommation journalière / attendue (en log) ;
+- variation   : écart de cet intervalle - écart de l'intervalle précédent.
 (La durée de l'intervalle n'est volontairement PAS une variable : un mois de février plus court
 n'est pas une fuite.)
 
 Un relevé est signalé (is_anomaly) s'il est atypique pour le modèle ET au moins LEAK_MIN_RATIO fois
-la médiane du compteur : une fuite augmente nettement la consommation, une baisse n'en est pas une.
+la consommation attendue : une fuite augmente nettement la consommation, une baisse n'en est pas une.
 anomaly_score > 0 = atypique (plus il est grand, plus c'est inhabituel). Ce n'est PAS une probabilité.
 
 Sans scikit-learn ou avec moins de MIN_SAMPLES intervalles : règle simple « rolling-ratio-1 »
@@ -22,6 +26,8 @@ Si le DERNIER relevé d'un compteur est signalé, un incident de fuite est ouver
 from __future__ import annotations
 
 import math
+from bisect import bisect_left, bisect_right
+from datetime import timedelta
 from decimal import Decimal
 from statistics import median
 
@@ -31,7 +37,9 @@ MODEL_VERSION = "isolation-forest-1"
 RULE_VERSION = "rolling-ratio-1"
 MIN_SAMPLES = 20
 MAX_SAMPLES = 20000
-LEAK_MIN_RATIO = 1.3  # au moins +30 % par rapport à l'habitude du compteur
+LEAK_MIN_RATIO = 1.3  # au moins +30 % par rapport à la consommation attendue
+SEASON_TOLERANCE_DAYS = 20
+YEAR_DAYS = 365.25
 EPS = 1e-6
 
 
@@ -46,14 +54,38 @@ def _intervals(readings):
     return out
 
 
-def _features(intervals):
+def expected_rates(intervals) -> list[float]:
+    """Consommation journalière attendue pour chaque intervalle (même période des autres années + médiane générale)."""
     rates = [rate for _, rate, _ in intervals]
-    mid = median(rates) if rates else 0.0
-    rows = []
-    for i, (_, rate, _days) in enumerate(intervals):
-        prev = rates[i - 1] if i else rate
-        rows.append([math.log((rate + EPS) / (mid + EPS)), math.log((rate + EPS) / (prev + EPS))])
-    return rows, mid
+    if not rates:
+        return []
+    overall = median(rates)
+    # Milieu de chaque intervalle, en jours ; les intervalles sont triés, donc les milieux aussi.
+    mids = [(reading.recorded_at - timedelta(days=days / 2)).timestamp() / 86400 for reading, _, days in intervals]
+    years = int((mids[-1] - mids[0]) / YEAR_DAYS) + 1
+    out = []
+    for i, mid in enumerate(mids):
+        same = []
+        for k in range(-years, years + 1):
+            if k == 0:
+                continue
+            centre = mid + k * YEAR_DAYS
+            lo = bisect_left(mids, centre - SEASON_TOLERANCE_DAYS)
+            hi = bisect_right(mids, centre + SEASON_TOLERANCE_DAYS)
+            same.extend(rates[lo:hi])
+        # La médiane générale compte pour une voix : une seule année anormale (fuite, fermeture) ne peut pas
+        # fausser l'attente des autres années, alors qu'un profil qui se répète chaque année l'emporte.
+        out.append(median(same + [overall]))
+    return out
+
+
+def _features(intervals, expected):
+    rows, previous = [], None
+    for (_, rate, _), usual in zip(intervals, expected):
+        gap = math.log((rate + EPS) / (usual + EPS))
+        rows.append([gap, gap - (previous if previous is not None else gap)])
+        previous = gap
+    return rows
 
 
 def analyze(meters=None) -> dict:
@@ -63,6 +95,7 @@ def analyze(meters=None) -> dict:
     all_meters = list(WaterMeter.objects.prefetch_related("readings"))
     targets = {m.pk for m in meters} if meters is not None else {m.pk for m in all_meters}
     per_meter = {m.pk: _intervals(sorted(m.readings.all(), key=lambda r: (r.recorded_at, r.pk))) for m in all_meters}
+    expected = {meter_id: expected_rates(intervals) for meter_id, intervals in per_meter.items()}
     total = sum(len(v) for v in per_meter.values())
     now = timezone.now()
 
@@ -75,17 +108,16 @@ def analyze(meters=None) -> dict:
     if IsolationForest is not None and total >= MIN_SAMPLES:
         X, owners = [], []
         for meter_id, intervals in per_meter.items():
-            rows, mid = _features(intervals)
-            X.extend(rows)
-            owners.extend((meter_id, reading, rate, mid) for (reading, rate, _), _row in zip(intervals, rows))
+            X.extend(_features(intervals, expected[meter_id]))
+            owners.extend((meter_id, reading, rate, usual) for (reading, rate, _), usual in zip(intervals, expected[meter_id]))
         X, owners = X[-MAX_SAMPLES:], owners[-MAX_SAMPLES:]
         model = IsolationForest(n_estimators=200, contamination="auto", random_state=42).fit(X)
         scores = model.decision_function(X)  # < 0 = atypique
-        for (meter_id, reading, rate, mid), score in zip(owners, scores):
+        for (meter_id, reading, rate, usual), score in zip(owners, scores):
             if meter_id not in targets:
                 continue
             reading.anomaly_score = Decimal(str(round(-float(score), 3)))
-            reading.is_anomaly = bool(score < 0 and rate >= LEAK_MIN_RATIO * mid)
+            reading.is_anomaly = bool(score < 0 and rate >= LEAK_MIN_RATIO * usual)
             reading.model_version, reading.analyzed_at = MODEL_VERSION, now
             changed.append(reading)
         version = MODEL_VERSION
@@ -97,7 +129,8 @@ def analyze(meters=None) -> dict:
         version = RULE_VERSION
 
     MeterReading.objects.bulk_update(changed, ["anomaly_score", "is_anomaly", "model_version", "analyzed_at"], batch_size=500)
-    opened = _open_incidents({meter_id: per_meter[meter_id] for meter_id in targets if per_meter.get(meter_id)})
+    opened = _open_incidents({meter_id: (per_meter[meter_id], expected[meter_id])
+                              for meter_id in targets if per_meter.get(meter_id)})
     return {"version": version, "analyzed": len(changed), "anomalies": sum(1 for r in changed if r.is_anomaly),
             "incidents_opened": opened}
 
@@ -111,11 +144,10 @@ def _open_incidents(per_meter) -> int:
     from quality_leaks.services import open_leak_incident
 
     opened = 0
-    for intervals in per_meter.values():
+    for intervals, expected in per_meter.values():
         reading, rate, _days = intervals[-1]
         if reading.is_anomaly:
-            usual = median(r for _, r, _ in intervals)
-            opened += open_leak_incident(reading, rate, usual) is not None
+            opened += open_leak_incident(reading, rate, expected[-1]) is not None
     return opened
 
 
