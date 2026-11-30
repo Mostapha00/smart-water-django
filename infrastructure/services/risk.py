@@ -9,6 +9,15 @@ Deux modes :
 2. Sinon, une règle de base transparente (« baseline-0.1 »), utile pour la démo et pour comparer.
    Ce n'est PAS un modèle validé.
 
+Variables du modèle (MODEL_FEATURES) :
+- age_years          : âge de l'équipement ;
+- corrective_2y      : pannes (interventions correctives) des 2 dernières années ;
+- days_since_failure : jours depuis la dernière panne (3650 si aucune) : les pannes arrivent en série ;
+- preventive_2y      : entretiens préventifs des 2 dernières années ;
+- is_pump            : pompe ou canalisation ;
+- is_metal           : canalisation métallique (fonte, acier), sujette à la corrosion, première cause de
+                       casse des réseaux anciens.
+
 Le statut actuel (« en panne », « à surveiller ») n'est pas une variable du modèle : l'application ne
 garde pas l'historique des statuts, le modèle ne pourrait donc pas apprendre ce lien sans tricher.
 """
@@ -25,9 +34,11 @@ from .artifacts import load_artifact
 
 BASELINE_VERSION = "baseline-0.1"
 ARTIFACT = "failure_risk"
-FEATURES = ["age_years", "interventions_2y", "corrective_2y", "days_since_last", "is_pump", "status_watch", "status_broken"]
+FEATURES = ["age_years", "interventions_2y", "corrective_2y", "preventive_2y", "days_since_last", "days_since_failure",
+            "is_pump", "is_metal", "status_watch", "status_broken"]
 # Variables connues à n'importe quelle date passée : utilisées par le Random Forest.
-MODEL_FEATURES = ["age_years", "interventions_2y", "corrective_2y", "days_since_last", "is_pump"]
+MODEL_FEATURES = ["age_years", "corrective_2y", "days_since_failure", "preventive_2y", "is_pump", "is_metal"]
+METALS = ("fonte", "acier", "fer")  # début du nom de la matière
 
 logger = logging.getLogger(__name__)
 
@@ -39,13 +50,17 @@ def features(equipment, as_of: datetime | None = None, works=None) -> dict:
     past = [w for w in works if w.scheduled_at < as_of]
     recent = [w for w in past if w.scheduled_at >= as_of - timedelta(days=730)]
     last = max((w.completed_at if w.completed_at and w.completed_at <= as_of else w.scheduled_at for w in past), default=None)
+    last_failure = max((w.scheduled_at for w in past if w.maintenance_type == "corrective"), default=None)
     age = (timezone.localtime(as_of).date() - equipment.installation_date).days / 365.25 if equipment.installation_date else 0.0
     return {
         "age_years": round(max(age, 0.0), 2),
         "interventions_2y": len(recent),
         "corrective_2y": sum(1 for w in recent if w.maintenance_type == "corrective"),
+        "preventive_2y": sum(1 for w in recent if w.maintenance_type == "preventive"),
         "days_since_last": (as_of - last).days if last else 3650,
+        "days_since_failure": min((as_of - last_failure).days, 3650) if last_failure else 3650,
         "is_pump": 1 if equipment.kind == "pump" else 0,
+        "is_metal": 1 if equipment.kind == "pipe" and (equipment.material or "").strip().lower().startswith(METALS) else 0,
         "status_watch": 1 if equipment.status == "a_surveiller" else 0,
         "status_broken": 1 if equipment.status == "en_panne" else 0,
     }
@@ -57,7 +72,7 @@ def baseline_risk(f: dict) -> float:
         -3.2
         + 0.07 * f["age_years"]
         + 0.55 * f["corrective_2y"]
-        + 0.10 * (f["interventions_2y"] - f["corrective_2y"])
+        + 0.10 * f["preventive_2y"]
         + 0.25 * f["is_pump"]
         + 0.9 * f["status_watch"]
         + 2.2 * f["status_broken"]

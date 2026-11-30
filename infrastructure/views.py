@@ -18,7 +18,7 @@ from django.views.generic import CreateView, DeleteView, DetailView, ListView, U
 
 from .forms import CloseWorkForm, MaintenanceWorkForm, SiteForm, WaterPipeForm, WaterPumpForm, WaterZoneForm
 from .models import MaintenanceWork, Site, WaterPipe, WaterPump, WaterZone
-from .services import ml_pipeline, ml_status
+from .services import ml_checks, ml_pipeline, ml_status
 from .services import overview as overview_service
 from .services.integration import open_incidents_for_site
 from .services.maquette import build_payload
@@ -421,3 +421,16 @@ def ml_train(request):
         f"dont {a['anomalies']} fuite(s) possible(s), {a['incidents_opened']} incident(s) ouvert(s)."
     ))
     return redirect("infrastructure:ml_overview")
+
+
+@staff_required
+@require_POST
+def ml_check(request):
+    """Même traitement que « python manage.py check_ml » : cas contrôlés, rien n'est modifié."""
+    report = ml_checks.run(user=request.user)
+    summary = f"{report['passed']} OK, {report['failed']} en échec, {report['skipped']} ignoré(s)."
+    if report["failed"]:
+        messages.error(request, f"Vérification des modèles : {summary} Détail ci-dessous.")
+    else:
+        messages.success(request, f"Vérification des modèles : {summary}")
+    return redirect(reverse("infrastructure:ml_overview") + "#verification")

@@ -103,14 +103,23 @@ def _describe_failure(r):
         f"{r['samples']} périodes d'apprentissage, dont {r['positives']} suivie(s) d'une panne.",
         "Variables les plus utiles : " + ", ".join(f"{k} ({v:.0%})" for k, v in top[:3]),
     ]
+    e = r.get("evaluation")
+    if e:
+        details.append(
+            f"Test sur les {e['test_months']} derniers mois (jamais vus, {e['test_positives']} panne(s)) : "
+            f"AUC {e['auc_model']} pour le modèle, {e['auc_rule']} pour la règle simple (0,5 = hasard, 1 = parfait).")
+    else:
+        details.append("Test impossible : pas assez de pannes sur les derniers mois pour comparer le modèle à la règle.")
     warning = (f"Modèle de DÉMONSTRATION : moins de {RELIABLE_POSITIVES} pannes enregistrées, "
                "ses prédictions ne sont pas fiables.") if r["demo"] else ""
     return details, warning
 
 
 def _describe_forecast(r):
+    from consumption.services.forecasting import TEST_PERIODS
+
     details = [f"{r['train_periods']} périodes d'apprentissage, {r['test_periods']} périodes de test "
-               "(dernier mois de chaque compteur)."]
+               f"(les {TEST_PERIODS} derniers mois de chaque compteur, jamais vus)."]
     if "mae_m3_per_day" in r:
         details.append(f"Erreur moyenne : LightGBM {r['mae_m3_per_day']} m³/jour, "
                        f"moyenne simple {r['baseline_mae_m3_per_day']} m³/jour : le modèle est meilleur que la règle.")
