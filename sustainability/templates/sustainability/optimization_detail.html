@@ -4,7 +4,7 @@
 {% block content %}
 <div class="aq-page-head">
   <div>
-    <div class="aq-crumbs"><a href="/">Accueil</a><i class="bi bi-chevron-right"></i><a href="{% url 'sustainability:dashboard' %}">Durabilité &amp; BI</a><i class="bi bi-chevron-right"></i><span>Optimisation</span></div>
+    <div class="aq-crumbs"><a href="/">Accueil</a><i class="bi bi-chevron-right"></i><a href="{% url 'sustainability:dashboard' %}">Économies &amp; audits</a><i class="bi bi-chevron-right"></i><span>Optimisation</span></div>
     <h1>Résultat d'optimisation</h1>
     <p>{% if object.site %}{{ object.site.name }}{% else %}Tous les sites{% endif %} · budget {{ object.budget_tnd|floatformat:0 }} TND · {{ object.created_at|date:"d/m/Y H:i" }} · solveur <span class="mono">{{ object.solver }}</span> {% ml_badge object.solver %}</p>
   </div>

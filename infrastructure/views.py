@@ -14,6 +14,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.views.decorators.http import require_POST
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
 from .forms import CloseWorkForm, MaintenanceWorkForm, SiteForm, WaterPipeForm, WaterPumpForm, WaterZoneForm
@@ -427,7 +428,15 @@ def ml_train(request):
         f"{sum(report['forecast_versions'].values())} compteur(s), {a['analyzed']} relevé(s) analysé(s) "
         f"dont {a['anomalies']} fuite(s) possible(s), {a['incidents_opened']} incident(s) ouvert(s)."
     ))
-    return redirect("infrastructure:ml_overview")
+    return _back(request, reverse("infrastructure:ml_overview"))
+
+
+def _back(request, default):
+    """Revient à la page d'où vient le bouton (champ « next », adresse interne uniquement), sinon à `default`."""
+    target = request.POST.get("next", "")
+    if target and url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(target)
+    return redirect(default)
 
 
 @staff_required
@@ -437,7 +446,7 @@ def ml_check(request):
     report = ml_checks.run(user=request.user)
     summary = f"{report['passed']} OK, {report['failed']} en échec, {report['skipped']} ignoré(s)."
     if report["failed"]:
-        messages.error(request, f"Vérification des modèles : {summary} Détail ci-dessous.")
+        messages.error(request, f"Vérification des modèles : {summary} Le détail est sur la page « Détail des modèles ».")
     else:
         messages.success(request, f"Vérification des modèles : {summary}")
-    return redirect(reverse("infrastructure:ml_overview") + "#verification")
+    return _back(request, reverse("infrastructure:ml_overview") + "#verification")

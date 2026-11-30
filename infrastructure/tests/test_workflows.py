@@ -313,7 +313,7 @@ class WholeApplicationCrawlTests(TestCase):
     def crawl(self, user):
         """Suit tous les liens internes ; renvoie (pages vues, problèmes)."""
         self.client.force_login(user)
-        start = ["/infrastructure/", "/consommation/", "/qualite-fuites/", "/durabilite/", "/comptes/", "/infrastructure/sites/"]
+        start = ["/", "/infrastructure/", "/consommation/", "/qualite-fuites/", "/durabilite/", "/comptes/", "/infrastructure/sites/"]
         seen, queue, problems = set(start), list(start), []
         with override_settings(TEMPLATES=templates_with_marker()):
             while queue and len(seen) < 600:

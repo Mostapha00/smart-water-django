@@ -36,11 +36,12 @@ python manage.py runserver
 
 Ouvrir http://127.0.0.1:8000, se connecter, puis tester les modules depuis la navigation. Un compte créé par « Créer un compte » est en **lecture seule** : un administrateur lui donne des droits dans *Administration › Utilisateurs* (les boutons de création n'apparaissent qu'avec les droits correspondants).
 
-Trois pages transversales, dans le menu *Pilotage* :
+Après la connexion, l'**Accueil** présente le projet comme le guide : le scénario Enregistrer → Enquêter → Réparer → Mesurer, et les quatre modules (un par étudiant), numérotés comme dans le menu : 1 Réseau & équipements, 2 Consommation, 3 Qualité & fuites, 4 Économies & audits.
 
-- **Intelligence artificielle** (`/infrastructure/ia/`, tout utilisateur connecté) : pour chaque modèle, ce qu'il fait, s'il est actif ou remplacé par sa règle, ses chiffres d'entraînement, ses derniers résultats et les pages où les voir. Un administrateur y trouve **Vérifier les modèles** (même traitement que `check_ml`) ; un superutilisateur, en plus, **Entraîner les modèles** et **Recalculer sans réentraîner** (même traitement que `train_models`).
-- **Tableau de bord IA** (`/infrastructure/ia/tableau-de-bord/`, tout utilisateur connecté) : les résultats en graphiques (Chart.js). Risque de panne selon l'âge et variables les plus utiles au Random Forest ; consommation mesurée et attendue d'un compteur avec ses fuites possibles ; prévisions de LightGBM sur des mois qu'il n'a jamais vus et erreur par compteur face à la moyenne simple ; eau économisée selon le budget, PuLP contre un tri simple. Chaque graphique a sa vue tableau ; sans accès à Internet (bibliothèque de graphiques indisponible), les tableaux s'affichent à la place.
-- **Vue d'ensemble** (`/infrastructure/vue-ensemble/`, administrateurs `is_staff` uniquement) : tous les sites, équipements (caractéristiques, âge, statut, risque de panne, dernière intervention, coût de remplacement), compteurs (dernier relevé, prévision, fuites, incident) et interventions ouvertes, avec filtres, tri et export CSV (ouvrable dans Excel).
+En plus des modules :
+
+- **Intelligence artificielle** (menu *Modèles d'IA*, `/infrastructure/ia/tableau-de-bord/`, tout utilisateur connecté) : les résultats en graphiques (Chart.js). Risque de panne selon l'âge et variables les plus utiles au Random Forest ; consommation mesurée et attendue d'un compteur avec ses fuites possibles ; prévisions de LightGBM sur des mois qu'il n'a jamais vus et erreur par compteur face à la moyenne simple ; eau économisée selon le budget, PuLP contre un tri simple. Chaque graphique a sa vue tableau ; sans accès à Internet (bibliothèque de graphiques indisponible), les tableaux s'affichent à la place. Un administrateur y trouve **Vérifier les modèles** (même traitement que `check_ml`) ; un superutilisateur, en plus, **Entraîner les modèles** (même traitement que `train_models`). Le bouton **Détail des modèles** (`/infrastructure/ia/`) donne, pour chaque modèle, ce qu'il fait, sa règle de secours, ses chiffres de test et le détail de la dernière vérification.
+- **Vue d'ensemble** (menu *Équipe*, `/infrastructure/vue-ensemble/`, administrateurs `is_staff` uniquement) : tous les sites, équipements (caractéristiques, âge, statut, risque de panne, dernière intervention, coût de remplacement), compteurs (dernier relevé, prévision, fuites, incident) et interventions ouvertes, avec filtres, tri et export CSV (ouvrable dans Excel).
 
 Pour donner les droits d'administrateur à un compte existant :
 
@@ -53,7 +54,7 @@ python manage.py shell -c "from django.contrib.auth.models import User; User.obj
 1. **Enregistrer** : *Consommation › Compteurs › MTR-GHZ-06*. Les relevés, la consommation de chaque période, la prévision et la détection de fuites sont affichés ; « Importer » accepte un CSV `recorded_at,index_m3` (un fichier déjà importé peut être réimporté sans doublon).
 2. **Enquêter** : le dernier relevé est signalé (environ 3 000 m³ en octobre contre 2 000 les années précédentes) et l'incident FUI-GHZ-001 est en investigation (*Qualité & fuites › Incidents*). Un nouveau relevé anormal sur un compteur sans incident en cours ouvre l'incident automatiquement, avec la preuve copiée : voir le guide [`docs/DEMO_IA.md`](docs/DEMO_IA.md). « Compléter » assigne un technicien et la canalisation suspectée. Une analyse d'eau qui enfreint une règle **critique** ouvre aussi un incident.
 3. **Réparer** : depuis l'incident, « Planifier la réparation » crée l'intervention corrective sur l'équipement suspecté ; sa clôture remet l'équipement en service. La maquette 3D du site montre la fuite.
-4. **Mesurer** : la fiche du site affiche la consommation mesurée par zone (90 derniers jours) ; *Durabilité* compare cibles, projets (optimisation PuLP sous budget) et bénéfices **mesurés**, et produit l'audit PDF de la période choisie.
+4. **Mesurer** : la fiche du site affiche la consommation mesurée par zone (90 derniers jours) ; *Économies & audits* compare cibles, projets (optimisation PuLP sous budget) et bénéfices **mesurés**, et produit l'audit PDF de la période choisie.
 
 ### Avec PostgreSQL 16
 

@@ -1,12 +1,13 @@
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
-from django.views.generic import RedirectView
 
 from accounts.views import SignUpView
 
+from .views import home
+
 urlpatterns = [
-    path("", RedirectView.as_view(pattern_name="infrastructure:site_list", permanent=False)),
+    path("", home, name="home"),
     path("admin/", admin.site.urls),
     path("connexion/", auth_views.LoginView.as_view(template_name="registration/login.html",
                                                     redirect_authenticated_user=True), name="login"),

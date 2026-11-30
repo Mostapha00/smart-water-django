@@ -46,17 +46,27 @@ class MLPageTests(IsolatedMLDir):
     url = reverse("infrastructure:ml_overview")
     train_url = reverse("infrastructure:ml_train")
 
-    def test_every_user_sees_the_models_and_how_to_use_them_but_cannot_train(self):
+    def test_every_user_sees_the_models_but_cannot_train(self):
         self.client.force_login(self.reader)
         response = self.client.get(self.url)
-        self.assertContains(response, "Comment l'utiliser")
+        self.assertContains(response, "Détail et vérification des modèles")
         for title in ("Risque de panne à 30 jours", "Détection de fuites", "Prévision de consommation",
                       "Choix des projets sous budget", "Potabilité de l&#x27;eau"):
             self.assertContains(response, title)
-        self.assertContains(response, "python manage.py train_models")
         self.assertContains(response, "Aucun entraînement enregistré")
         self.assertNotContains(response, self.train_url)
-        self.assertContains(self.client.get(reverse("infrastructure:dashboard")), self.url)  # lien visible partout
+        self.assertNotContains(response, "Recalculer sans réentraîner")  # retiré : l'entraînement recalcule déjà tout
+        dashboard = reverse("infrastructure:ml_dashboard")
+        self.assertContains(self.client.get(reverse("infrastructure:dashboard")), dashboard)  # une seule entrée IA, dans le menu
+        self.assertContains(self.client.get(dashboard), self.url)  # le détail est à un clic du tableau de bord IA
+
+    def test_buttons_bring_you_back_to_the_page_you_came_from(self):
+        dashboard = reverse("infrastructure:ml_dashboard")
+        self.client.force_login(self.admin)
+        response = self.client.post(reverse("infrastructure:ml_check"), {"next": dashboard})
+        self.assertRedirects(response, dashboard, fetch_redirect_response=False)
+        response = self.client.post(reverse("infrastructure:ml_check"), {"next": "https://evil.example/"})  # jamais hors du site
+        self.assertRedirects(response, self.url + "#verification", fetch_redirect_response=False)
 
     def test_only_a_superuser_can_train(self):
         self.assertRedirects(self.client.post(self.train_url), f"{reverse('login')}?next={self.train_url}")

@@ -1,16 +1,15 @@
 {% extends "base.html" %}
-{% block title %}Tableau de bord infrastructure{% endblock %}
+{% block title %}Réseau & équipements{% endblock %}
 {% block content %}
 <div class="aq-page-head">
   <div>
-    <div class="aq-crumbs"><a href="/">Accueil</a><i class="bi bi-chevron-right"></i><span>Infrastructure</span></div>
-    <h1>Tableau de bord infrastructure</h1>
+    <div class="aq-crumbs"><a href="/">Accueil</a><i class="bi bi-chevron-right"></i><span>Réseau &amp; équipements</span></div>
+    <h1>Réseau &amp; équipements</h1>
     <p>Vue opérationnelle des sites, équipements et interventions.</p>
   </div>
   <div class="aq-page-actions">
-    {% if perms.infrastructure.add_maintenancework %}<a class="btn btn-outline-primary" href="{% url 'infrastructure:work_create' %}"><i class="bi bi-plus-lg"></i>Intervention</a>{% endif %}
-    <a class="btn btn-outline-primary" href="{% url 'infrastructure:ml_overview' %}"><i class="bi bi-cpu"></i>Intelligence artificielle</a>
-    {% if user.is_staff %}<a class="btn btn-primary" href="{% url 'infrastructure:overview' %}"><i class="bi bi-clipboard-data"></i>Vue d'ensemble</a>{% else %}<a class="btn btn-primary" href="{% url 'infrastructure:site_list' %}"><i class="bi bi-buildings"></i>Voir les sites</a>{% endif %}
+    <a class="btn btn-outline-primary" href="{% url 'infrastructure:work_list' %}"><i class="bi bi-tools"></i>Interventions</a>
+    <a class="btn btn-primary" href="{% url 'infrastructure:site_list' %}"><i class="bi bi-buildings"></i>Sites</a>
   </div>
 </div>
 

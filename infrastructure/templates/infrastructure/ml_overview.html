@@ -1,22 +1,20 @@
 {% extends "base.html" %}
 {% load aquamind_ml %}
-{% block title %}Intelligence artificielle · AquaMind{% endblock %}
+{% block title %}Détail des modèles d'IA · AquaMind{% endblock %}
 {% block content %}
 <div class="aq-page-head">
   <div>
-    <div class="aq-crumbs"><a href="/">Accueil</a><i class="bi bi-chevron-right"></i><span>Intelligence artificielle</span></div>
-    <h1>Intelligence artificielle</h1>
-    <p>Les modèles du projet : ce que chacun fait, s'il est actif, ce qu'il a calculé et où voir ses résultats.</p>
+    <div class="aq-crumbs"><a href="/">Accueil</a><i class="bi bi-chevron-right"></i><a href="{% url 'infrastructure:ml_dashboard' %}">Intelligence artificielle</a><i class="bi bi-chevron-right"></i><span>Détail des modèles</span></div>
+    <h1>Détail et vérification des modèles</h1>
+    <p>Pour chaque modèle : ce qu'il fait, s'il est actif, ses chiffres de test et la règle qui le remplace s'il manque.</p>
   </div>
   <div class="aq-page-actions">
-    <a class="btn btn-outline-primary" href="{% url 'infrastructure:ml_dashboard' %}" title="Les résultats de chaque modèle en graphiques"><i class="bi bi-graph-up-arrow"></i>Tableau de bord</a>
+    <a class="btn btn-outline-primary" href="{% url 'infrastructure:ml_dashboard' %}"><i class="bi bi-graph-up-arrow"></i>Tableau de bord IA</a>
     {% if user.is_staff %}
     <form method="post" action="{% url 'infrastructure:ml_check' %}" class="m-0" data-aq-busy>{% csrf_token %}
       <button class="btn btn-outline-success" title="Teste chaque modèle sur des cas dont la bonne réponse est connue, sans rien modifier"><i class="bi bi-clipboard-check"></i>Vérifier les modèles</button></form>
     {% endif %}
     {% if user.is_superuser %}
-    <form method="post" action="{% url 'infrastructure:ml_train' %}" class="m-0" data-aq-busy>{% csrf_token %}<input type="hidden" name="mode" value="predict">
-      <button class="btn btn-outline-primary" title="Recalcule risques, prévisions et fuites avec les modèles actuels"><i class="bi bi-arrow-repeat"></i>Recalculer sans réentraîner</button></form>
     <form method="post" action="{% url 'infrastructure:ml_train' %}" class="m-0" data-aq-busy>{% csrf_token %}<input type="hidden" name="mode" value="full">
       <button class="btn btn-primary" title="Entraîne le Random Forest et LightGBM puis recalcule tout"><i class="bi bi-cpu"></i>Entraîner les modèles</button></form>
     {% endif %}
@@ -41,36 +39,16 @@
       <div class="aq-kpi-value aq-kpi-value-sm">{% if report %}{{ report.ran_at|date:"d/m/Y H:i" }}{% else %}Jamais{% endif %}</div>
       <div class="aq-kpi-foot">{% if report %}par {{ report.by }}{% if report.predict_only %} · recalcul seul{% endif %}{% else %}lancez un entraînement{% endif %}</div></div>
   </div>
-  <div class="aq-kpi {% if missing_packages %}amber alert{% else %}green{% endif %}">
-    <span class="aq-kpi-icon"><i class="bi bi-box-seam"></i></span>
-    <div class="aq-kpi-body"><div class="aq-kpi-label">Paquets d'IA installés</div><div class="aq-kpi-value">{{ installed_count }}<small>/ {{ packages|length }}</small></div><div class="aq-kpi-foot">requirements-ml.txt</div></div>
+  <div class="aq-kpi {% if check and not check.failed %}green{% else %}amber{% endif %}">
+    <span class="aq-kpi-icon"><i class="bi bi-clipboard-check"></i></span>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Dernière vérification</div>
+      <div class="aq-kpi-value aq-kpi-value-sm">{% if check %}{{ check.passed }} OK{% if check.failed %}, {{ check.failed }} en échec{% endif %}{% else %}Jamais{% endif %}</div>
+      <div class="aq-kpi-foot">{% if check %}le {{ check.ran_at|date:"d/m/Y H:i" }} · détail en bas de page{% else %}« Vérifier les modèles » ou python manage.py check_ml{% endif %}</div></div>
   </div>
 </div>
 
-<section class="aq-panel mb-4">
-  <div class="aq-panel-head"><h2><i class="bi bi-signpost-split"></i>Comment l'utiliser</h2></div>
-  <div class="aq-steps">
-    <div class="aq-step">
-      <span class="aq-step-n">1</span>
-      <div><div class="fw-semibold">Installer les paquets</div>
-        <div class="small text-body-secondary mb-2"><code>pip install -r requirements-ml.txt</code></div>
-        <div class="d-flex flex-wrap gap-1">{% for p in packages %}<span class="aq-pill {% if p.installed %}green{% else %}red{% endif %}" title="{{ p.used_for }}">{{ p.name }}</span>{% endfor %}</div></div>
-    </div>
-    <div class="aq-step">
-      <span class="aq-step-n">2</span>
-      <div><div class="fw-semibold">Entraîner les modèles</div>
-        <div class="small text-body-secondary">{% if user.is_superuser %}Bouton « Entraîner les modèles » ci-dessus{% else %}Un administrateur clique sur « Entraîner les modèles »{% endif %}, ou <code>python manage.py train_models</code>. À relancer quand de nouvelles données arrivent. La détection de fuites, elle, tourne seule à chaque relevé saisi ou importé.</div></div>
-    </div>
-    <div class="aq-step">
-      <span class="aq-step-n">3</span>
-      <div><div class="fw-semibold">Vérifier et lire les résultats</div>
-        <div class="small text-body-secondary mb-1">« Vérifier les modèles » (ou <code>python manage.py check_ml</code>) teste chaque modèle sur des cas dont la bonne réponse est connue, sans rien modifier.</div>
-        <div class="small text-body-secondary">Chaque résultat affiché dans l'application porte un badge :
-          <span class="badge text-bg-success">Modèle IA</span> <span class="badge text-bg-warning">Modèle IA · démo</span> <span class="badge text-bg-secondary">Règle</span>.
-          Les liens « Où le voir » de chaque carte mènent aux pages concernées.</div></div>
-    </div>
-  </div>
-</section>
+<p class="small text-body-secondary mb-3">Chaque résultat affiché dans l'application porte un badge :
+  <span class="badge text-bg-success">Modèle IA</span> <span class="badge text-bg-warning">Modèle IA · démo</span> <span class="badge text-bg-secondary">Règle</span>.</p>
 
 <div class="aq-ml-grid">
   {% for card in cards %}

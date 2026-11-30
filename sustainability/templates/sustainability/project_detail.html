@@ -3,7 +3,7 @@
 {% block content %}
 <div class="aq-page-head">
   <div>
-    <div class="aq-crumbs"><a href="/">Accueil</a><i class="bi bi-chevron-right"></i><a href="{% url 'sustainability:dashboard' %}">Durabilité &amp; BI</a><i class="bi bi-chevron-right"></i><a href="{% url 'sustainability:project_list' %}">Projets</a><i class="bi bi-chevron-right"></i><span>{{ object.name }}</span></div>
+    <div class="aq-crumbs"><a href="/">Accueil</a><i class="bi bi-chevron-right"></i><a href="{% url 'sustainability:dashboard' %}">Économies &amp; audits</a><i class="bi bi-chevron-right"></i><a href="{% url 'sustainability:project_list' %}">Projets</a><i class="bi bi-chevron-right"></i><span>{{ object.name }}</span></div>
     <h1>{{ object.name }}</h1>
     <p><a href="{{ object.site.get_absolute_url }}">{{ object.site.name }}</a> · {{ object.get_project_type_display }} · <span class="aq-pill {% if object.status == 'completed' %}green{% elif object.status == 'cancelled' %}red{% else %}blue{% endif %}">{{ object.get_status_display }}</span></p>
   </div>

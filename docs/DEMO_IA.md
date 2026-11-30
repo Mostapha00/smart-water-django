@@ -64,21 +64,24 @@ Rien n'est modifié : les compteurs de test sont créés dans une transaction an
 Rôle : responsable technique de la technopole El Ghazala. Objectif : savoir quoi surveiller, détecter
 une fuite, la faire réparer et choisir les investissements de l'année.
 
-### Étape 1 : la page Intelligence artificielle (1 min)
+### Étape 0 : l'accueil (30 s)
 
-Menu *Pilotage › Intelligence artificielle*.
+Après la connexion, l'**Accueil** résume le projet comme le guide : le scénario en quatre étapes
+(Enregistrer, Enquêter, Réparer, Mesurer) et les quatre modules, un par étudiant, numérotés comme dans le menu.
+Chaque carte mène à sa page.
 
-- **Modèles actifs : 4 / 4** (la potabilité reste une règle, volontairement).
-- Chaque carte dit ce que fait le modèle, s'il est actif (badge vert), ses chiffres de test et où voir ses résultats.
-- Cliquer **Vérifier les modèles** → « 5 OK » ; le détail apparaît dans *Vérification des modèles*.
+### Étape 1 : l'intelligence artificielle (3 min)
+
+Menu *Intelligence artificielle › Modèles d'IA*.
+
+- En haut : **4 modèles actifs**, l'erreur de prévision, les fuites en cours, le gain de PuLP.
+- Cliquer **Vérifier les modèles** → « 5 OK » : chaque modèle vient d'être testé sur des cas dont la bonne réponse
+  est connue. Le détail des cinq vérifications est sur **Détail des modèles**.
 
 À dire : *« Chaque résultat affiché dans l'application porte un badge : Modèle IA, ou Règle quand le modèle
 n'est pas disponible. L'application fonctionne toujours, même sans les paquets d'IA. »*
 
-### Étape 1 bis : le tableau de bord IA (2 min)
-
-Menu *Pilotage › Tableau de bord IA* (ou le bouton **Tableau de bord** de la page précédente). Tous les résultats
-en graphiques, chacun avec sa vue tableau (**Voir le tableau**) :
+Puis les graphiques, chacun avec sa vue tableau (**Voir le tableau**) :
 
 - **Risque selon l'âge** : les canalisations anciennes en fonte ou en acier sont en haut à droite ;
   **ce que le modèle regarde le plus** : l'âge d'abord, puis la date de la dernière panne et la matière.
@@ -91,7 +94,7 @@ en graphiques, chacun avec sa vue tableau (**Voir le tableau**) :
 
 ### Étape 2 : quels équipements surveiller ? Random Forest (2 min)
 
-Menu *Pilotage › Vue d'ensemble*, section équipements (triée par risque décroissant).
+Menu *Équipe › Vue d'ensemble* (administrateurs), section équipements, triée par risque décroissant.
 
 - En tête : **GHZ-CND-07** (acier galvanisé, 2001) ≈ 90 % et **GHZ-CND-00** (conduite d'arrivée en fonte, 2001)
   ≈ 85 %, puis la pompe en panne des foyers et les autres conduites anciennes en fonte ou en acier.
@@ -151,7 +154,7 @@ sur des mois qu'il n'a jamais vus. »*
 
 ### Étape 7 : choisir les projets de l'année, PuLP (1 min)
 
-*Durabilité › Optimiser le budget* : site **Technopole El Ghazala**, budget **50 000** TND → *Lancer l'optimisation*.
+*Économies & audits › Optimiser le budget* : site **Technopole El Ghazala**, budget **50 000** TND → *Lancer l'optimisation*.
 
 - PuLP retient 3 projets pour exactement 50 000 TND : **15 300 m³/an** économisés.
 - Le message indique qu'un tri simple (« meilleur rapport m³/TND d'abord ») n'aurait économisé que

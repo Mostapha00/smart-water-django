@@ -113,7 +113,7 @@ def failure_card(pkgs, report, user) -> dict:
                 "value": f"{e.failure_risk_30d * 100:.0f} %", "version": e.model_version, "url": e.get_absolute_url(),
                 "danger": e.failure_risk_30d >= Decimal("0.6")} for e in equipment]
     return _card(
-        "failure", "bi-activity", "Risque de panne à 30 jours", "Random Forest (scikit-learn)", "Infrastructure",
+        "failure", "bi-activity", "Risque de panne à 30 jours", "Random Forest (scikit-learn)", "Réseau & équipements",
         "Estime, pour chaque canalisation et pompe, le risque d'une panne dans les 30 jours, à partir de son âge, "
         "de ses pannes et entretiens passés et de sa matière (fonte, acier). Il apprend sur l'historique : "
         "« une réparation a-t-elle eu lieu dans le mois ? ». Règles de bon sens imposées : plus vieux ou plus de "
@@ -211,10 +211,10 @@ def optimization_card(pkgs, report, user) -> dict:
                for r in runs[:5]]
     where = [("Projets d'économie", reverse("sustainability:project_list"))]
     if user.has_perm("sustainability.add_optimizationrun"):
-        where.insert(0, ("Durabilité › Optimiser le budget", reverse("sustainability:optimize")))
+        where.insert(0, ("Économies & audits › Optimiser le budget", reverse("sustainability:optimize")))
     return _card(
         "optimization", "bi-diagram-3", "Choix des projets sous budget", "PuLP (programmation linéaire en nombres entiers)",
-        "Durabilité",
+        "Économies & audits",
         "Choisit, parmi les projets d'économie d'eau, la combinaison qui économise le plus de m³ sans dépasser le budget. "
         "La solution est optimale, là où un simple tri « meilleur rapport d'abord » peut se tromper.",
         "solver" if installed else "rule", "greedy-fallback : meilleur rapport m³/TND d'abord", package=pkgs["pulp"],
