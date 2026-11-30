@@ -13,7 +13,7 @@ Prévision = multiplicateur prédit × niveau habituel × horizon (jours).
 Il faut au moins un an d'historique pour que chaque mois ait été vu : avant, le modèle fait rarement
 mieux que la règle et reste donc désactivé par la vérification ci-dessous.
 
-Entraînement hors requête web (python manage.py train_models). L'erreur est mesurée sur la DERNIÈRE
+Entraînement par « python manage.py train_models » ou par la page Intelligence artificielle. L'erreur est mesurée sur la DERNIÈRE
 période de chaque compteur (jamais vue à l'entraînement) et comparée à la règle « moyenne journalière ».
 Le modèle n'est ACTIVÉ que s'il fait mieux que cette règle ; sinon la règle « average-daily-1 » reste utilisée.
 """

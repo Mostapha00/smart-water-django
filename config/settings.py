@@ -127,7 +127,7 @@ LOGOUT_REDIRECT_URL = "login"
 # Paramètres métier AquaMind
 # ---------------------------------------------------------------------------
 
-# Modèles d'IA entraînés HORS requête web (python manage.py train_models), sauvegardés avec joblib.
+# Modèles d'IA entraînés par « python manage.py train_models » ou la page Intelligence artificielle, sauvegardés avec joblib.
 # Dossier non versionné (media/ est dans .gitignore). Sans fichier de modèle, une règle simple est utilisée.
 AQUAMIND_ML_DIR = Path(os.environ.get("AQUAMIND_ML_DIR", str(MEDIA_ROOT / "ml")))
 # Chemin explicite du modèle de risque de panne ; vide = AQUAMIND_ML_DIR / "failure_risk.joblib".

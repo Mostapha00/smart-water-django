@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% load aquamind_ml %}
+{% block title %}Intelligence artificielle · AquaMind{% endblock %}
+{% block content %}
+<div class="aq-page-head">
+  <div>
+    <div class="aq-crumbs"><a href="/">Accueil</a><i class="bi bi-chevron-right"></i><span>Intelligence artificielle</span></div>
+    <h1>Intelligence artificielle</h1>
+    <p>Les modèles du projet : ce que chacun fait, s'il est actif, ce qu'il a calculé et où voir ses résultats.</p>
+  </div>
+  {% if user.is_superuser %}
+  <div class="aq-page-actions">
+    <form method="post" action="{% url 'infrastructure:ml_train' %}" class="m-0" data-aq-busy>{% csrf_token %}<input type="hidden" name="mode" value="predict">
+      <button class="btn btn-outline-primary" title="Recalcule risques, prévisions et fuites avec les modèles actuels"><i class="bi bi-arrow-repeat"></i>Recalculer sans réentraîner</button></form>
+    <form method="post" action="{% url 'infrastructure:ml_train' %}" class="m-0" data-aq-busy>{% csrf_token %}<input type="hidden" name="mode" value="full">
+      <button class="btn btn-primary" title="Entraîne le Random Forest et LightGBM puis recalcule tout"><i class="bi bi-cpu"></i>Entraîner les modèles</button></form>
+  </div>
+  {% endif %}
+</div>
+
+{% if missing_packages %}
+<div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-1"></i>
+  <strong>Paquets d'IA manquants :</strong> {% for p in missing_packages %}{{ p.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.
+  Les règles de secours sont utilisées à la place. Installez-les avec <code>pip install -r requirements-ml.txt</code>, puis relancez le serveur.
+</div>
+{% endif %}
+
+<div class="aq-kpis cols-3">
+  <div class="aq-kpi violet">
+    <span class="aq-kpi-icon"><i class="bi bi-cpu"></i></span>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Modèles actifs</div><div class="aq-kpi-value">{{ ml_active }}<small>/ 4</small></div><div class="aq-kpi-foot">la potabilité reste une règle, volontairement</div></div>
+  </div>
+  <div class="aq-kpi blue">
+    <span class="aq-kpi-icon"><i class="bi bi-clock-history"></i></span>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Dernier entraînement</div>
+      <div class="aq-kpi-value aq-kpi-value-sm">{% if report %}{{ report.ran_at|date:"d/m/Y H:i" }}{% else %}Jamais{% endif %}</div>
+      <div class="aq-kpi-foot">{% if report %}par {{ report.by }}{% if report.predict_only %} · recalcul seul{% endif %}{% else %}lancez un entraînement{% endif %}</div></div>
+  </div>
+  <div class="aq-kpi {% if missing_packages %}amber alert{% else %}green{% endif %}">
+    <span class="aq-kpi-icon"><i class="bi bi-box-seam"></i></span>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Paquets d'IA installés</div><div class="aq-kpi-value">{{ installed_count }}<small>/ {{ packages|length }}</small></div><div class="aq-kpi-foot">requirements-ml.txt</div></div>
+  </div>
+</div>
+
+<section class="aq-panel mb-4">
+  <div class="aq-panel-head"><h2><i class="bi bi-signpost-split"></i>Comment l'utiliser</h2></div>
+  <div class="aq-steps">
+    <div class="aq-step">
+      <span class="aq-step-n">1</span>
+      <div><div class="fw-semibold">Installer les paquets</div>
+        <div class="small text-body-secondary mb-2"><code>pip install -r requirements-ml.txt</code></div>
+        <div class="d-flex flex-wrap gap-1">{% for p in packages %}<span class="aq-pill {% if p.installed %}green{% else %}red{% endif %}" title="{{ p.used_for }}">{{ p.name }}</span>{% endfor %}</div></div>
+    </div>
+    <div class="aq-step">
+      <span class="aq-step-n">2</span>
+      <div><div class="fw-semibold">Entraîner les modèles</div>
+        <div class="small text-body-secondary">{% if user.is_superuser %}Bouton « Entraîner les modèles » ci-dessus{% else %}Un administrateur clique sur « Entraîner les modèles »{% endif %}, ou <code>python manage.py train_models</code>. À relancer quand de nouvelles données arrivent. La détection de fuites, elle, tourne seule à chaque relevé saisi ou importé.</div></div>
+    </div>
+    <div class="aq-step">
+      <span class="aq-step-n">3</span>
+      <div><div class="fw-semibold">Lire les résultats</div>
+        <div class="small text-body-secondary">Chaque résultat affiché dans l'application porte un badge :
+          <span class="badge text-bg-success">Modèle IA</span> <span class="badge text-bg-warning">Modèle IA · démo</span> <span class="badge text-bg-secondary">Règle</span>.
+          Les liens « Où le voir » de chaque carte mènent aux pages concernées.</div></div>
+    </div>
+  </div>
+</section>
+
+<div class="aq-ml-grid">
+  {% for card in cards %}
+  <section class="aq-panel" id="{{ card.key }}">
+    <div class="aq-panel-head">
+      <h2><i class="bi {{ card.icon }}"></i>{{ card.title }}</h2>
+      <span class="aq-pill {{ card.state_color }}">{{ card.state_label }}</span>
+    </div>
+    <div class="aq-ml-body">
+      <div class="small text-body-secondary mb-1"><span class="fw-semibold">{{ card.algorithm }}</span> · module {{ card.module }}{% if card.package %} · paquet {{ card.package.name }} {% if card.package.installed %}<i class="bi bi-check-circle-fill text-success" title="installé"></i>{% else %}<i class="bi bi-x-circle-fill text-danger" title="non installé"></i>{% endif %}{% endif %}</div>
+      <p class="mb-2">{{ card.what }}</p>
+      {% if card.note %}<div class="aq-note"><i class="bi bi-info-circle"></i>{{ card.note }}</div>{% endif %}
+      {% if card.facts %}
+      <dl class="aq-dl aq-dl-tight">{% for label, value in card.facts %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
+      {% endif %}
+      {% if card.split %}
+      <div class="d-flex flex-wrap gap-1 mb-2 small"><span class="text-body-secondary me-1">Résultats actuels :</span>{% for s in card.split %}<span class="aq-pill {{ s.color }}">{{ s.label }} · {{ s.n }}</span>{% endfor %}</div>
+      {% endif %}
+    </div>
+    {% if card.results %}
+    <div class="aq-ml-sub">{{ card.results_title }}</div>
+    <div class="aq-panel-body pt-0">
+      {% for r in card.results %}
+      <a class="aq-row" href="{{ r.url }}">
+        <div class="aq-row-main"><div class="aq-row-title">{{ r.title }}</div><div class="aq-row-sub">{{ r.sub }}</div></div>
+        <div class="aq-row-end{% if r.danger %} text-danger{% endif %}">{{ r.value }}<small>{% ml_badge r.version %}</small></div>
+      </a>
+      {% endfor %}
+    </div>
+    {% elif card.results_title %}
+    <div class="aq-ml-sub">{{ card.results_title }}</div>
+    <div class="aq-empty py-3">Rien à afficher pour l'instant.</div>
+    {% endif %}
+    <div class="aq-ml-foot">
+      <div><span class="text-body-secondary">Où le voir :</span>{% for label, url in card.where %} <a href="{{ url }}">{{ label }}</a>{% if not forloop.last %} ·{% endif %}{% endfor %}</div>
+      <div class="text-body-secondary">Sans modèle : <span class="mono">{{ card.fallback }}</span></div>
+    </div>
+  </section>
+  {% endfor %}
+</div>
+
+<section class="aq-panel mt-4">
+  <div class="aq-panel-head"><h2><i class="bi bi-journal-check"></i>Dernier entraînement</h2>{% if report %}<span class="small text-body-secondary">{{ report.ran_at|date:"d/m/Y H:i" }} · {{ report.by }}</span>{% endif %}</div>
+  {% if report %}
+  <div class="aq-ml-body">
+    {% for step in report.steps %}
+    <div class="aq-train-step">
+      <i class="bi {% if step.ok %}bi-check-circle-fill text-success{% else %}bi-dash-circle-fill text-warning{% endif %}"></i>
+      <div><div class="fw-semibold">{{ step.label }}</div><div class="small">{{ step.message }}</div>
+        {% for line in step.details %}<div class="small text-body-secondary">{{ line }}</div>{% endfor %}
+        {% if step.warning %}<div class="small text-warning-emphasis">{{ step.warning }}</div>{% endif %}</div>
+    </div>
+    {% empty %}
+    <p class="small text-body-secondary mb-2">Recalcul seul, sans réentraînement.</p>
+    {% endfor %}
+    <div class="aq-train-step">
+      <i class="bi bi-arrow-repeat text-primary"></i>
+      <div><div class="fw-semibold">Prédictions recalculées</div>
+        <div class="small text-body-secondary">Risque de panne : {% for version, n in report.risk_versions.items %}{{ n }} × <span class="mono">{{ version }}</span>{% if not forloop.last %}, {% endif %}{% empty %}aucun équipement{% endfor %}</div>
+        <div class="small text-body-secondary">Prévisions : {% for version, n in report.forecast_versions.items %}{{ n }} × <span class="mono">{{ version }}</span>{% if not forloop.last %}, {% endif %}{% empty %}aucun compteur avec 2 relevés{% endfor %}</div>
+        <div class="small text-body-secondary">Fuites ({{ report.anomalies.version }}) : {{ report.anomalies.anomalies }} relevé(s) signalé(s) sur {{ report.anomalies.analyzed }}, {{ report.anomalies.incidents_opened }} incident(s) ouvert(s)</div></div>
+    </div>
+  </div>
+  {% else %}
+  <div class="aq-empty"><i class="bi bi-cpu"></i>Aucun entraînement enregistré.{% if user.is_superuser %} Cliquez sur « Entraîner les modèles ».{% else %} Un administrateur doit lancer l'entraînement.{% endif %}</div>
+  {% endif %}
+</section>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.querySelectorAll("form[data-aq-busy]").forEach(function (form) {
+  form.addEventListener("submit", function () {
+    document.querySelectorAll("form[data-aq-busy] button").forEach(function (b) { b.disabled = true; });
+    var button = form.querySelector("button");
+    button.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Calcul en cours…';
+  });
+});
+</script>
+{% endblock %}

@@ -6,6 +6,11 @@ app_name = "infrastructure"
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
+    # Administration et IA
+    path("vue-ensemble/", views.overview, name="overview"),
+    path("vue-ensemble/equipements.csv", views.overview_csv, name="overview_csv"),
+    path("ia/", views.ml_overview, name="ml_overview"),
+    path("ia/entrainer/", views.ml_train, name="ml_train"),
     # Sites
     path("sites/", views.SiteListView.as_view(), name="site_list"),
     path("sites/nouveau/", views.SiteCreateView.as_view(), name="site_create"),

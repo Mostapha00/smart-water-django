@@ -19,7 +19,7 @@ démonstration, pas des données SONEDE réelles :
   taille du bâtiment et son année de construction (technopole ouverte vers 2000).
 """
 import random
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
 from django.core.management.base import BaseCommand
@@ -162,6 +162,19 @@ class Command(BaseCommand):
             MaintenanceWork.objects.create(
                 technician=sana, pump=pumps["PMP-05"], maintenance_type="corrective",
                 scheduled_at=aware(today), work_summary="Surpresseur des foyers à l'arrêt : douches sans pression aux étages.")
+            # Pannes passées (estimées), datées par rapport à aujourd'hui pour rester dans la fenêtre
+            # d'apprentissage du Random Forest (24 derniers mois) : sans elles, trop peu de pannes pour l'entraîner.
+            for code, kind, days_ago, cost, summary in [
+                ("CND-07", "pipe", 400, "680", "Fuite sur un raccord galvanisé corrodé : tronçon de 1,5 m remplacé."),
+                ("PMP-04", "pump", 300, "420", "Fuite au presse-étoupe : garniture mécanique remplacée."),
+                ("CND-00", "pipe", 220, "1900", "Casse sur la conduite d'arrivée en fonte après un coup de bélier : collier de réparation posé."),
+                ("PMP-06", "pump", 130, "560", "Moteur en surchauffe, roulements bruyants : roulements remplacés."),
+            ]:
+                day = today - timedelta(days=days_ago)
+                target = {"pipe": pipes[code]} if kind == "pipe" else {"pump": pumps[code]}
+                MaintenanceWork.objects.create(
+                    technician=tarek, maintenance_type="corrective", scheduled_at=aware(day),
+                    completed_at=aware(day + timedelta(days=1), 15), cost_tnd=Decimal(cost), work_summary=summary, **target)
 
         for eq in list(pipes.values()) + list(pumps.values()):
             eq.predict_failure_30d()

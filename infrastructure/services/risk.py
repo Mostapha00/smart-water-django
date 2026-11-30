@@ -2,7 +2,8 @@
 Risque de panne à 30 jours (predict_failure_30d).
 
 Deux modes :
-1. Random Forest entraîné HORS requête web (python manage.py train_models), voir risk_training.py.
+1. Random Forest entraîné par « python manage.py train_models » ou par le bouton de la page
+   Intelligence artificielle (superutilisateur), voir risk_training.py.
    Il apprend sur l'historique des interventions : « une intervention corrective a-t-elle eu lieu
    dans les 30 jours ? ». Fichier : AQUAMIND_FAILURE_MODEL_PATH ou AQUAMIND_ML_DIR/failure_risk.joblib.
 2. Sinon, une règle de base transparente (« baseline-0.1 »), utile pour la démo et pour comparer.

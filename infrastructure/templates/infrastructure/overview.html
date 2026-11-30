@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% load aquamind_ml %}
+{% block title %}Vue d'ensemble · AquaMind{% endblock %}
+{% block content %}
+<div class="aq-page-head">
+  <div>
+    <div class="aq-crumbs"><a href="/">Accueil</a><i class="bi bi-chevron-right"></i><a href="{% url 'infrastructure:dashboard' %}">Infrastructure</a><i class="bi bi-chevron-right"></i><span>Vue d'ensemble</span></div>
+    <h1>Vue d'ensemble de l'infrastructure</h1>
+    <p>Tous les sites, équipements, compteurs et interventions ouvertes, avec leurs détails. Réservé aux administrateurs.</p>
+  </div>
+  <div class="aq-page-actions">
+    <a class="btn btn-outline-primary" href="{% url 'infrastructure:overview_csv' %}{% if query %}?{{ query }}{% endif %}"><i class="bi bi-download"></i>Exporter les équipements (CSV)</a>
+    <a class="btn btn-primary" href="{% url 'infrastructure:ml_overview' %}"><i class="bi bi-cpu"></i>Intelligence artificielle</a>
+  </div>
+</div>
+
+<div class="aq-kpis">
+  <a class="aq-kpi blue" href="#sites"><span class="aq-kpi-icon"><i class="bi bi-buildings"></i></span>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Sites</div><div class="aq-kpi-value">{{ totals.sites }}</div><div class="aq-kpi-foot">{{ totals.zones }} zone{{ totals.zones|pluralize }}</div></div></a>
+  <a class="aq-kpi teal" href="#equipements"><span class="aq-kpi-icon"><i class="bi bi-bezier2"></i></span>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Canalisations</div><div class="aq-kpi-value">{{ totals.pipes }}</div><div class="aq-kpi-foot">{{ totals.pipe_km|floatformat:2 }} km de réseau</div></div></a>
+  <a class="aq-kpi violet" href="#equipements"><span class="aq-kpi-icon"><i class="bi bi-fan"></i></span>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Pompes</div><div class="aq-kpi-value">{{ totals.pumps }}</div><div class="aq-kpi-foot">{{ totals.pump_kw|floatformat:1 }} kW installés</div></div></a>
+  <a class="aq-kpi blue" href="#compteurs"><span class="aq-kpi-icon"><i class="bi bi-speedometer2"></i></span>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Compteurs</div><div class="aq-kpi-value">{{ totals.meters }}</div><div class="aq-kpi-foot">{{ totals.active_meters }} actif{{ totals.active_meters|pluralize }}</div></div></a>
+  <div class="aq-kpi green"><span class="aq-kpi-icon"><i class="bi bi-cash-stack"></i></span>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Valeur de remplacement</div><div class="aq-kpi-value">{{ totals.replacement_value|floatformat:"0g" }}<small>TND</small></div><div class="aq-kpi-foot">estimation, prix d'exemple</div></div></div>
+  <a class="aq-kpi red{% if totals.high_risk %} alert{% endif %}" href="?risque=eleve#equipements"><span class="aq-kpi-icon"><i class="bi bi-exclamation-triangle"></i></span>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Risque de panne élevé</div><div class="aq-kpi-value">{{ totals.high_risk }}</div><div class="aq-kpi-foot">{{ totals.problems }} à surveiller ou en panne</div></div></a>
+  <a class="aq-kpi amber" href="#interventions"><span class="aq-kpi-icon"><i class="bi bi-tools"></i></span>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Interventions ouvertes</div><div class="aq-kpi-value">{{ totals.open_works }}</div><div class="aq-kpi-foot">non clôturées</div></div></a>
+  <a class="aq-kpi red{% if totals.incidents %} alert{% endif %}" href="{% url 'quality_leaks:incident_list' %}?etat=investigation"><span class="aq-kpi-icon"><i class="bi bi-droplet-half"></i></span>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Incidents en cours</div><div class="aq-kpi-value">{{ totals.incidents }}</div><div class="aq-kpi-foot">fuites et qualité</div></div></a>
+</div>
+
+<div class="aq-tabs">
+  <a class="btn btn-sm btn-outline-secondary" href="#sites">Sites</a>
+  <a class="btn btn-sm btn-outline-secondary" href="#etat">État du parc</a>
+  <a class="btn btn-sm btn-outline-secondary" href="#equipements">Équipements</a>
+  <a class="btn btn-sm btn-outline-secondary" href="#compteurs">Compteurs</a>
+  <a class="btn btn-sm btn-outline-secondary" href="#interventions">Interventions ouvertes</a>
+</div>
+
+<section class="aq-panel mb-4" id="sites">
+  <div class="aq-panel-head"><h2><i class="bi bi-buildings"></i>Sites</h2>{% if perms.infrastructure.add_site %}<a href="{% url 'infrastructure:site_create' %}">Nouveau site</a>{% endif %}</div>
+  {% if sites %}
+  <div class="table-responsive border-0 shadow-none rounded-0"><table class="table align-middle">
+    <thead><tr><th>Site</th><th>Type · gouvernorat</th><th class="text-end">Zones</th><th class="text-end">Canalisations</th><th class="text-end">Pompes</th><th class="text-end">Compteurs</th><th class="text-end">Conso. 90 j</th><th class="text-end">Problèmes</th><th class="text-end">Interv. / incidents</th><th class="text-end">Valeur (TND)</th><th></th></tr></thead>
+    <tbody>
+    {% for s in sites %}
+      <tr>
+        <td><a class="fw-semibold" href="{{ s.site.get_absolute_url }}">{{ s.site.name }}</a><div class="small"><span class="mono">{{ s.site.code }}</span></div></td>
+        <td>{{ s.site.get_site_type_display }}<div class="small text-body-secondary">{{ s.site.governorate }}</div></td>
+        <td class="text-end">{{ s.site.zone_count }}</td>
+        <td class="text-end">{{ s.pipes }}<div class="small text-body-secondary">{{ s.pipe_length_m|floatformat:"0g" }} m</div></td>
+        <td class="text-end">{{ s.pumps }}</td>
+        <td class="text-end">{{ s.meters }}</td>
+        <td class="text-end">{% if s.consumption_90d is not None %}{{ s.consumption_90d|floatformat:"0g" }} m³{% else %}<span class="text-body-secondary" title="aucun relevé ces 90 derniers jours">—</span>{% endif %}</td>
+        <td class="text-end">{% if s.problems %}<span class="aq-pill amber" title="équipements à surveiller ou en panne">{{ s.problems }} à suivre</span>{% endif %}{% if s.high_risk %} <span class="aq-pill red" title="risque de panne ≥ 60 %">{{ s.high_risk }} à risque</span>{% endif %}{% if not s.problems and not s.high_risk %}<span class="aq-pill green">OK</span>{% endif %}</td>
+        <td class="text-end">{{ s.open_works }} / {% if s.incidents %}<span class="text-danger fw-semibold">{{ s.incidents }}</span>{% else %}0{% endif %}</td>
+        <td class="text-end">{{ s.replacement_value|floatformat:"0g" }}</td>
+        <td class="text-end text-nowrap"><a class="btn btn-sm btn-outline-secondary" href="?site={{ s.site.pk }}#equipements" title="Équipements du site">Équipements</a> <a class="btn btn-sm btn-outline-primary" href="{% url 'infrastructure:site_maquette' s.site.pk %}">3D</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<div class="aq-empty"><i class="bi bi-buildings"></i>Aucun site. Chargez la démo avec <code>python manage.py seed_demo</code>.</div>{% endif %}
+</section>
+
+<div class="aq-grid-2 aq-grid-even mb-4" id="etat">
+  <section class="aq-panel">
+    <div class="aq-panel-head"><h2><i class="bi bi-heart-pulse"></i>Statut des {{ equipment_total }} équipements</h2></div>
+    <div class="aq-ml-body">
+      <div class="aq-stackbar mb-3">{% for b in by_status %}{% if b.n %}<span class="aq-fill-{{ b.value }}" style="width:{{ b.pct|stringformat:'s' }}%" title="{{ b.label }} : {{ b.n }}"></span>{% endif %}{% endfor %}</div>
+      {% for b in by_status %}
+      <a class="aq-row py-1" href="?statut={{ b.value }}#equipements"><span class="aq-pill {{ b.color }}">{{ b.label }}</span><div class="aq-row-main"></div><div class="aq-row-end">{{ b.n }}</div></a>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="aq-panel">
+    <div class="aq-panel-head"><h2><i class="bi bi-activity"></i>Risque de panne à 30 jours</h2><a href="{% url 'infrastructure:ml_overview' %}#failure">Modèle</a></div>
+    <div class="aq-ml-body">
+      <div class="aq-stackbar mb-3">{% for b in by_risk %}{% if b.n %}<span class="aq-risk-{{ b.value }}" style="width:{{ b.pct|stringformat:'s' }}%" title="{{ b.label }} : {{ b.n }}"></span>{% endif %}{% endfor %}</div>
+      {% for b in by_risk %}
+      <a class="aq-row py-1" href="?risque={{ b.value }}#equipements"><span class="aq-dot aq-risk-{{ b.value }}"></span><div class="aq-row-main">{{ b.label }}</div><div class="aq-row-end">{{ b.n }}</div></a>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<section class="aq-panel mb-4" id="equipements">
+  <div class="aq-panel-head"><h2><i class="bi bi-gear-wide-connected"></i>Équipements <span class="text-body-secondary fw-normal">· {{ equipment|length }}{% if filtered %} sur {{ equipment_total }}{% endif %}</span></h2>
+    {% if filtered %}<a href="{% url 'infrastructure:overview' %}#equipements">Effacer les filtres</a>{% endif %}</div>
+  <form method="get" class="aq-filters" action="#equipements">
+    <input type="search" name="q" value="{{ filters.q }}" placeholder="Référence, zone, matière…" class="form-control form-control-sm" aria-label="Rechercher">
+    <select name="site" class="form-select form-select-sm" aria-label="Site"><option value="">Tous les sites</option>{% for pk, name in site_choices %}<option value="{{ pk }}"{% if filters.site == pk|stringformat:'s' %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+    <select name="type" class="form-select form-select-sm" aria-label="Type"><option value="">Tous les types</option>{% for v, l in kind_choices %}<option value="{{ v }}"{% if filters.kind == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+    <select name="statut" class="form-select form-select-sm" aria-label="Statut"><option value="">Tous les statuts</option>{% for v, l in status_choices %}<option value="{{ v }}"{% if filters.status == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+    <select name="risque" class="form-select form-select-sm" aria-label="Risque"><option value="">Tous les risques</option>{% for v, l in risk_choices %}<option value="{{ v }}"{% if filters.risk == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+    <select name="tri" class="form-select form-select-sm" aria-label="Tri">{% for v, l in sort_choices %}<option value="{{ v }}"{% if filters.sort == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+    <button class="btn btn-sm btn-primary"><i class="bi bi-funnel"></i> Filtrer</button>
+  </form>
+  {% if equipment %}
+  <div class="table-responsive border-0 shadow-none rounded-0"><table class="table table-sm align-middle aq-table-dense">
+    <thead><tr><th>Référence</th><th>Site · zone</th><th>Caractéristiques</th><th>Installation</th><th>Statut</th><th style="min-width:150px">Risque 30 j</th><th>Dernière interv.</th><th class="text-end">Remplacement</th><th></th></tr></thead>
+    <tbody>
+    {% for r in equipment %}
+      <tr>
+        <td><a class="mono" href="{{ r.eq.get_absolute_url }}">{{ r.eq.reference }}</a><div class="small text-body-secondary">{{ r.kind_label }}</div></td>
+        <td><a href="{{ r.site.get_absolute_url }}">{{ r.site.name }}</a><div class="small text-body-secondary">{{ r.zone.code }} · {{ r.zone.name }}</div></td>
+        <td class="small">{{ r.specs }}</td>
+        <td class="small">{% if r.eq.installation_date %}{{ r.eq.installation_date|date:"d/m/Y" }}<div class="text-body-secondary">{{ r.age }} an{{ r.age|pluralize }}</div>{% else %}<span class="text-body-secondary">inconnue</span>{% endif %}</td>
+        <td><span class="aq-pill {{ r.status_color }}">{{ r.eq.get_status_display }}</span></td>
+        <td>{% with eq=r.eq %}{% include "infrastructure/_risk.html" %}{% endwith %}<div class="small mt-1">{% ml_badge r.eq.model_version %}</div></td>
+        <td class="small">{% if r.last_work %}{{ r.last_work|date:"d/m/Y" }}{% else %}<span class="text-body-secondary">aucune</span>{% endif %}{% if r.open_works %}<div><span class="aq-pill amber">{{ r.open_works }} ouverte{{ r.open_works|pluralize }}</span></div>{% endif %}</td>
+        <td class="text-end">{{ r.replacement_cost|floatformat:"0g" }} <small class="text-body-secondary">TND</small></td>
+        <td class="text-end text-nowrap">
+          {% if r.eq.kind == 'pipe' and perms.infrastructure.change_waterpipe %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'infrastructure:pipe_update' r.eq.pk %}">Modifier</a>{% elif r.eq.kind == 'pump' and perms.infrastructure.change_waterpump %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'infrastructure:pump_update' r.eq.pk %}">Modifier</a>{% endif %}
+          {% if perms.infrastructure.add_maintenancework %}<a class="btn btn-sm btn-outline-primary" href="{% url 'infrastructure:work_create' %}?{{ r.eq.kind }}={{ r.eq.pk }}" title="Planifier une intervention"><i class="bi bi-tools"></i></a>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<div class="aq-empty"><i class="bi bi-search"></i>Aucun équipement ne correspond à ces filtres.</div>{% endif %}
+</section>
+
+<section class="aq-panel mb-4" id="compteurs">
+  <div class="aq-panel-head"><h2><i class="bi bi-speedometer2"></i>Compteurs <span class="text-body-secondary fw-normal">· {{ meters|length }}</span></h2><a href="{% url 'consumption:meter_list' %}">Module consommation</a></div>
+  {% if meters %}
+  <div class="table-responsive border-0 shadow-none rounded-0"><table class="table table-sm align-middle aq-table-dense">
+    <thead><tr><th>Numéro</th><th>Site · zone</th><th>Catégorie</th><th>Dernier relevé</th><th class="text-end">Relevés</th><th>Prévision</th><th>Fuites</th><th>Incident</th></tr></thead>
+    <tbody>
+    {% for row in meters %}{% with m=row.meter %}
+      <tr>
+        <td><a class="mono" href="{% url 'consumption:meter_detail' m.pk %}">{{ m.serial_number }}</a>{% if not m.active %}<div><span class="aq-pill">inactif</span></div>{% endif %}</td>
+        <td><a href="{{ m.zone.site.get_absolute_url }}">{{ m.zone.site.name }}</a><div class="small text-body-secondary">{{ m.zone.code }} · {{ m.zone.name }}</div></td>
+        <td class="small">{{ m.get_customer_category_display }}</td>
+        <td class="small">{% if row.last %}{{ row.last.recorded_at|date:"d/m/Y" }}<div class="text-body-secondary">index {{ row.last.index_m3|floatformat:"0g" }} m³</div>{% else %}<span class="text-body-secondary">aucun</span>{% endif %}</td>
+        <td class="text-end">{{ m.reading_count }}</td>
+        <td class="small">{% if m.forecast_m3 is not None %}{{ m.forecast_m3|floatformat:"0g" }} m³ / {{ m.horizon_days }} j<div>{% ml_badge m.model_version %}</div>{% else %}<span class="text-body-secondary">—</span>{% endif %}</td>
+        <td>{% if row.last.is_anomaly %}<span class="aq-pill red">Dernier relevé</span>{% elif m.anomaly_count %}<span class="aq-pill amber">{{ m.anomaly_count }} ancien{{ m.anomaly_count|pluralize }}</span>{% else %}<span class="aq-pill green">Aucune</span>{% endif %}</td>
+        <td>{% if row.incident %}<a class="mono" href="{{ row.incident.get_absolute_url }}">{{ row.incident.reference }}</a>{% else %}<span class="text-body-secondary small">—</span>{% endif %}</td>
+      </tr>
+    {% endwith %}{% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<div class="aq-empty"><i class="bi bi-speedometer2"></i>Aucun compteur.</div>{% endif %}
+</section>
+
+<section class="aq-panel" id="interventions">
+  <div class="aq-panel-head"><h2><i class="bi bi-tools"></i>Interventions ouvertes <span class="text-body-secondary fw-normal">· {{ open_works|length }}</span></h2><a href="{% url 'infrastructure:work_list' %}?etat=ouvertes">Toutes les interventions</a></div>
+  {% if open_works %}
+  <div class="table-responsive border-0 shadow-none rounded-0"><table class="table table-sm align-middle aq-table-dense">
+    <thead><tr><th>Référence</th><th>Type</th><th>Équipement</th><th>Site</th><th>Prévue le</th><th>Technicien</th></tr></thead>
+    <tbody>
+    {% for w in open_works %}
+      <tr>
+        <td><a class="mono" href="{{ w.get_absolute_url }}">{{ w.reference }}</a></td>
+        <td><span class="aq-pill {% if w.maintenance_type == 'corrective' %}red{% else %}blue{% endif %}">{{ w.get_maintenance_type_display }}</span></td>
+        <td>{% if w.target %}<a class="mono" href="{{ w.target.get_absolute_url }}">{{ w.target.reference }}</a>{% endif %}</td>
+        <td>{% if w.target %}<a href="{{ w.target.zone.site.get_absolute_url }}">{{ w.target.zone.site.name }}</a>{% endif %}</td>
+        <td class="small">{{ w.scheduled_at|date:"d/m/Y H:i" }}</td>
+        <td class="small">{{ w.technician|default:"—" }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<div class="aq-empty"><i class="bi bi-check2-circle"></i>Aucune intervention ouverte.</div>{% endif %}
+</section>
+{% endblock %}

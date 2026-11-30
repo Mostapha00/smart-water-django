@@ -1,13 +1,15 @@
-from datetime import timedelta
+import csv
 import json
+from datetime import timedelta
 from decimal import Decimal, InvalidOperation
+from functools import wraps
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Count, ProtectedError, Q
-from django.http import HttpResponseBadRequest, JsonResponse
+from django.http import HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.views.decorators.http import require_POST
@@ -16,6 +18,8 @@ from django.views.generic import CreateView, DeleteView, DetailView, ListView, U
 
 from .forms import CloseWorkForm, MaintenanceWorkForm, SiteForm, WaterPipeForm, WaterPumpForm, WaterZoneForm
 from .models import MaintenanceWork, Site, WaterPipe, WaterPump, WaterZone
+from .services import ml_pipeline, ml_status
+from .services import overview as overview_service
 from .services.integration import open_incidents_for_site
 from .services.maquette import build_payload
 
@@ -354,3 +358,66 @@ def site_maquette(request, pk):
 def site_maquette_json(request, pk):
     site = get_object_or_404(Site, pk=pk)
     return JsonResponse(build_payload(site, request.user), json_dumps_params={"ensure_ascii": False})
+
+
+# ----------------------------------------------------------------- Administration et IA
+
+def _role_required(test):
+    """Connexion obligatoire, puis 403 si l'utilisateur n'a pas le rôle (pas de redirection en boucle)."""
+    def decorator(view):
+        @wraps(view)
+        def wrapper(request, *args, **kwargs):
+            if not test(request.user):
+                raise PermissionDenied
+            return view(request, *args, **kwargs)
+        return login_required(wrapper)
+    return decorator
+
+
+staff_required = _role_required(lambda u: u.is_active and u.is_staff)
+superuser_required = _role_required(lambda u: u.is_active and u.is_superuser)
+
+
+@staff_required
+def overview(request):
+    """Tous les sites, zones, équipements, compteurs et interventions ouvertes (administrateurs)."""
+    ctx = overview_service.build(overview_service.clean_filters(request.GET))
+    ctx["query"] = request.GET.urlencode()
+    return render(request, "infrastructure/overview.html", ctx)
+
+
+@staff_required
+def overview_csv(request):
+    rows = overview_service.equipment_rows(overview_service.clean_filters(request.GET))
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="aquamind-equipements-{timezone.localdate():%Y%m%d}.csv"'
+    response.write("\ufeff")  # Excel lit alors correctement les accents
+    writer = csv.writer(response, delimiter=";")
+    writer.writerow(overview_service.CSV_HEADER)
+    for row in rows:
+        writer.writerow(overview_service.csv_row(row))
+    return response
+
+
+@login_required
+def ml_overview(request):
+    """Page Intelligence artificielle : état de chaque modèle, résultats et mode d'emploi."""
+    return render(request, "infrastructure/ml_overview.html", ml_status.overview(request.user))
+
+
+@superuser_required
+@require_POST
+def ml_train(request):
+    """Même traitement que « python manage.py train_models » (quelques secondes sur les données de démo)."""
+    report = ml_pipeline.run(predict_only=request.POST.get("mode") == "predict", user=request.user)
+    for step in report["steps"]:
+        (messages.success if step["ok"] else messages.warning)(request, f"{step['label']} : {step['message']}")
+        if step["warning"]:
+            messages.warning(request, step["warning"])
+    a = report["anomalies"]
+    messages.info(request, (
+        f"Prédictions recalculées : {sum(report['risk_versions'].values())} équipement(s), "
+        f"{sum(report['forecast_versions'].values())} compteur(s), {a['analyzed']} relevé(s) analysé(s) "
+        f"dont {a['anomalies']} fuite(s) possible(s), {a['incidents_opened']} incident(s) ouvert(s)."
+    ))
+    return redirect("infrastructure:ml_overview")
