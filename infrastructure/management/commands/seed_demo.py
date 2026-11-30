@@ -18,6 +18,7 @@ from consumption.models import MeterReading, TariffBand, WaterBill, WaterMeter
 from quality_leaks.models import AlertRule, LeakIncident, WaterQualityTest
 from sustainability.models import AuditReport, ConservationTarget, MeasuredBenefit, OptimizationRun, SustainabilityProject
 from infrastructure.models import MaintenanceWork, Site, WaterPipe, WaterPump, WaterZone
+from infrastructure.services.integration import incidents_for_site
 
 SITE_CODE = "SIT-MNB-001"
 
@@ -37,7 +38,7 @@ class Command(BaseCommand):
         if opts["reset"]:
             site = Site.objects.filter(code=SITE_CODE).first()
             if site:
-                LeakIncident.objects.filter(suspected_pipe__zone__site=site).delete()
+                incidents_for_site(site).delete()  # y compris ceux ouverts automatiquement sur les compteurs du site
                 WaterQualityTest.objects.filter(zone__site=site).delete()
                 WaterBill.objects.filter(meter__zone__site=site).delete()
                 WaterMeter.objects.filter(zone__site=site).delete()
