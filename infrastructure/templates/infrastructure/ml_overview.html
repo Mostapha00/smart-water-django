@@ -8,8 +8,8 @@
     <h1>Intelligence artificielle</h1>
     <p>Les modèles du projet : ce que chacun fait, s'il est actif, ce qu'il a calculé et où voir ses résultats.</p>
   </div>
-  {% if user.is_staff or user.is_superuser %}
   <div class="aq-page-actions">
+    <a class="btn btn-outline-primary" href="{% url 'infrastructure:ml_dashboard' %}" title="Les résultats de chaque modèle en graphiques"><i class="bi bi-graph-up-arrow"></i>Tableau de bord</a>
     {% if user.is_staff %}
     <form method="post" action="{% url 'infrastructure:ml_check' %}" class="m-0" data-aq-busy>{% csrf_token %}
       <button class="btn btn-outline-success" title="Teste chaque modèle sur des cas dont la bonne réponse est connue, sans rien modifier"><i class="bi bi-clipboard-check"></i>Vérifier les modèles</button></form>
@@ -21,7 +21,6 @@
       <button class="btn btn-primary" title="Entraîne le Random Forest et LightGBM puis recalcule tout"><i class="bi bi-cpu"></i>Entraîner les modèles</button></form>
     {% endif %}
   </div>
-  {% endif %}
 </div>
 
 {% if missing_packages %}

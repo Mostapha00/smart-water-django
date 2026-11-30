@@ -36,9 +36,10 @@ python manage.py runserver
 
 Ouvrir http://127.0.0.1:8000, se connecter, puis tester les modules depuis la navigation. Un compte créé par « Créer un compte » est en **lecture seule** : un administrateur lui donne des droits dans *Administration › Utilisateurs* (les boutons de création n'apparaissent qu'avec les droits correspondants).
 
-Deux pages transversales, dans le menu *Pilotage* :
+Trois pages transversales, dans le menu *Pilotage* :
 
 - **Intelligence artificielle** (`/infrastructure/ia/`, tout utilisateur connecté) : pour chaque modèle, ce qu'il fait, s'il est actif ou remplacé par sa règle, ses chiffres d'entraînement, ses derniers résultats et les pages où les voir. Un administrateur y trouve **Vérifier les modèles** (même traitement que `check_ml`) ; un superutilisateur, en plus, **Entraîner les modèles** et **Recalculer sans réentraîner** (même traitement que `train_models`).
+- **Tableau de bord IA** (`/infrastructure/ia/tableau-de-bord/`, tout utilisateur connecté) : les résultats en graphiques (Chart.js). Risque de panne selon l'âge et variables les plus utiles au Random Forest ; consommation mesurée et attendue d'un compteur avec ses fuites possibles ; prévisions de LightGBM sur des mois qu'il n'a jamais vus et erreur par compteur face à la moyenne simple ; eau économisée selon le budget, PuLP contre un tri simple. Chaque graphique a sa vue tableau ; sans accès à Internet (bibliothèque de graphiques indisponible), les tableaux s'affichent à la place.
 - **Vue d'ensemble** (`/infrastructure/vue-ensemble/`, administrateurs `is_staff` uniquement) : tous les sites, équipements (caractéristiques, âge, statut, risque de panne, dernière intervention, coût de remplacement), compteurs (dernier relevé, prévision, fuites, incident) et interventions ouvertes, avec filtres, tri et export CSV (ouvrable dans Excel).
 
 Pour donner les droits d'administrateur à un compte existant :
@@ -147,6 +148,7 @@ GitHub Actions lance les tests à chaque push et pull request (`.github/workflow
 
 - `infrastructure/tests/test_workflows.py` rejoue le scénario complet (relevé → incident → réparation → mesure) et **parcourt toutes les pages** de l'application, en administrateur puis en lecture seule, avec les deux sites de démonstration : une page en erreur, un champ inexistant dans un gabarit, ou un lien visible vers une page interdite fait échouer le test.
 - `infrastructure/tests/test_admin_pages.py` vérifie la page IA (entraînement réservé aux superutilisateurs, rapport du dernier passage) et la vue d'ensemble (réservée aux administrateurs, filtres, export CSV).
+- `infrastructure/tests/test_ml_dashboard.py` vérifie le tableau de bord IA : base vide, données sans modèle entraîné (règles), chaque graphique alimenté après l'entraînement, choix du compteur.
 - `infrastructure/tests/test_ml.py` vérifie chaque modèle (contraintes de bon sens, refus d'un modèle moins bon que la règle, pics saisonniers, mois consommé, comparaison PuLP / tri simple) et `check_ml` : 5 OK sur les données de démonstration, sans rien modifier.
 - `config/test_runner.py` isole les tests : dossier de modèles d'IA vide et hachage de mot de passe rapide (tests uniquement).
 

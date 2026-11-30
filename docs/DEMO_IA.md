@@ -75,6 +75,20 @@ Menu *Pilotage › Intelligence artificielle*.
 À dire : *« Chaque résultat affiché dans l'application porte un badge : Modèle IA, ou Règle quand le modèle
 n'est pas disponible. L'application fonctionne toujours, même sans les paquets d'IA. »*
 
+### Étape 1 bis : le tableau de bord IA (2 min)
+
+Menu *Pilotage › Tableau de bord IA* (ou le bouton **Tableau de bord** de la page précédente). Tous les résultats
+en graphiques, chacun avec sa vue tableau (**Voir le tableau**) :
+
+- **Risque selon l'âge** : les canalisations anciennes en fonte ou en acier sont en haut à droite ;
+  **ce que le modèle regarde le plus** : l'âge d'abord, puis la date de la dernière panne et la matière.
+- **MTR-GHZ-06** : la consommation mesurée suit la consommation attendue pendant trois ans, sauf en octobre 2026,
+  marqué par un triangle rouge *Fuite possible : +49 %*.
+- **Prévision sur des mois jamais vus** : en août, LightGBM prévoit la fermeture d'été (≈ 15 m³/jour, réel ≈ 17),
+  la moyenne simple non (≈ 58). En octobre, il prévoit une consommation normale : l'écart avec la réalité est
+  justement la fuite. À droite, l'erreur par compteur : LightGBM se trompe moins sur les 13 compteurs.
+- **PuLP contre tri simple** : la zone bleue montre l'eau gagnée à budget égal (jusqu'à +3 300 m³/an).
+
 ### Étape 2 : quels équipements surveiller ? Random Forest (2 min)
 
 Menu *Pilotage › Vue d'ensemble*, section équipements (triée par risque décroissant).

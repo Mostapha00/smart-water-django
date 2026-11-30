@@ -79,6 +79,15 @@ def expected_rates(intervals) -> list[float]:
     return out
 
 
+def meter_periods(meter) -> list[tuple]:
+    """[(relevé, m³/jour, jours, attendu en m³/jour)] pour chaque intervalle du compteur (graphiques).
+
+    « Attendu » est exactement la référence à laquelle la détection compare le relevé.
+    """
+    intervals = _intervals(sorted(meter.readings.all(), key=lambda r: (r.recorded_at, r.pk)))
+    return [(reading, rate, days, usual) for (reading, rate, days), usual in zip(intervals, expected_rates(intervals))]
+
+
 def _features(intervals, expected):
     rows, previous = [], None
     for (_, rate, _), usual in zip(intervals, expected):
