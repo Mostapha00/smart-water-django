@@ -87,7 +87,7 @@ def build_samples(meters):
     et prévision de la règle « moyenne journalière » (moyenne de toutes les périodes passées).
     """
     cats = _categories()
-    s = {"X_train": [], "y_train": [], "X_test": [], "level_test": [], "rate_test": [], "rule_test": []}
+    s = {"X_train": [], "y_train": [], "X_test": [], "level_test": [], "rate_test": [], "rule_test": [], "meta_test": []}
     for meter in meters:
         rates = _rates(meter)
         for i in range(1, len(rates)):
@@ -97,6 +97,7 @@ def build_samples(meters):
             if i >= len(rates) - TEST_PERIODS:
                 s["X_test"].append(row); s["level_test"].append(level); s["rate_test"].append(rate)
                 s["rule_test"].append(sum(r for _, r in history) / len(history))
+                s["meta_test"].append((meter.pk, mid))
             else:
                 s["X_train"].append(row); s["y_train"].append(rate / (level + EPS))
     return s
@@ -123,7 +124,11 @@ def train_consumption_model() -> dict:
     model_mae = round(_mae(predicted, s["rate_test"]), 4)
     rule_mae = round(_mae(s["rule_test"], s["rate_test"]), 4)
     metrics = {"train_periods": len(s["X_train"]), "test_periods": len(s["X_test"]),
-               "mae_m3_per_day": model_mae, "baseline_mae_m3_per_day": rule_mae}
+               "mae_m3_per_day": model_mae, "baseline_mae_m3_per_day": rule_mae,
+               # Prévisions du modèle de test sur des mois jamais vus : affichées par le tableau de bord IA.
+               "test_details": [{"meter": pk, "mid": mid.isoformat(), "actual": round(actual, 4), "model": round(model, 4),
+                                 "rule": round(rule, 4)}
+                                for (pk, mid), actual, model, rule in zip(s["meta_test"], s["rate_test"], predicted, s["rule_test"])]}
     if model_mae >= rule_mae:
         artifact_path(ARTIFACT).unlink(missing_ok=True)  # un ancien modèle ne doit pas rester actif
         raise ValidationError(

@@ -19,6 +19,7 @@ from django.views.generic import CreateView, DeleteView, DetailView, ListView, U
 from .forms import CloseWorkForm, MaintenanceWorkForm, SiteForm, WaterPipeForm, WaterPumpForm, WaterZoneForm
 from .models import MaintenanceWork, Site, WaterPipe, WaterPump, WaterZone
 from .services import ml_checks, ml_pipeline, ml_status
+from .services import ml_dashboard as dashboard_service
 from .services import overview as overview_service
 from .services.integration import open_incidents_for_site
 from .services.maquette import build_payload
@@ -403,6 +404,12 @@ def overview_csv(request):
 def ml_overview(request):
     """Page Intelligence artificielle : état de chaque modèle, résultats et mode d'emploi."""
     return render(request, "infrastructure/ml_overview.html", ml_status.overview(request.user))
+
+
+@login_required
+def ml_dashboard(request):
+    """Tableau de bord IA : les résultats de chaque modèle en graphiques (?compteur=<id> pour changer de compteur)."""
+    return render(request, "infrastructure/ml_dashboard.html", dashboard_service.build(request.GET.get("compteur"), request.user))
 
 
 @superuser_required

@@ -10,6 +10,7 @@ urlpatterns = [
     path("vue-ensemble/", views.overview, name="overview"),
     path("vue-ensemble/equipements.csv", views.overview_csv, name="overview_csv"),
     path("ia/", views.ml_overview, name="ml_overview"),
+    path("ia/tableau-de-bord/", views.ml_dashboard, name="ml_dashboard"),
     path("ia/entrainer/", views.ml_train, name="ml_train"),
     path("ia/verifier/", views.ml_check, name="ml_check"),
     # Sites

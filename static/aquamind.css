@@ -300,3 +300,28 @@ a.aq-row:hover { background: var(--aq-bg); }
 .aq-filters input[type=search] { flex-basis: 200px; }
 .aq-table-dense > tbody td { padding: .6rem .75rem; }
 .aq-table-dense > thead th { padding: .6rem .75rem; }
+
+/* Tableau de bord IA */
+.aq-viz-section { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 1.1rem; font-weight: 650; margin: 28px 0 6px; }
+.aq-viz-section i { color: var(--aq-muted); }
+.aq-viz-algo { font-size: .74rem; font-weight: 600; color: var(--aq-accent-600); background: var(--aq-accent-50); border-radius: 999px; padding: 3px 9px; }
+.aq-viz-lead { color: var(--aq-muted); font-size: .88rem; margin: 0 0 12px; max-width: 980px; }
+.aq-viz-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+.aq-viz { margin: 0; background: var(--aq-surface); border: 1px solid var(--aq-border); border-radius: var(--aq-radius); box-shadow: var(--aq-shadow); padding: 16px 18px 14px; display: flex; flex-direction: column; min-width: 0; }
+.aq-viz-wide { grid-column: 1 / -1; }
+.aq-viz-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+.aq-viz-title { font-weight: 600; font-size: .95rem; color: var(--aq-text); }
+.aq-viz-sub { font-size: .8rem; color: var(--aq-muted); margin-top: 2px; max-width: 760px; }
+.aq-viz-canvas { position: relative; height: 300px; }
+.aq-viz-canvas.tall { height: 360px; }
+.aq-viz-toggle { flex-shrink: 0; border: 1px solid var(--aq-border); background: var(--aq-surface); color: var(--aq-muted); font-size: .75rem; font-weight: 500; border-radius: 8px; padding: 4px 10px; white-space: nowrap; }
+.aq-viz-toggle:hover, .aq-viz-toggle:focus-visible { color: var(--aq-text); border-color: #c9d3df; }
+.aq-viz-table { margin-top: 12px; max-height: 360px; overflow: auto; border-top: 1px solid var(--aq-border); }
+.aq-viz-table table { font-size: .8rem; font-variant-numeric: tabular-nums; }
+.aq-viz-table th { position: sticky; top: 0; background: var(--aq-surface); color: var(--aq-muted); font-weight: 600; }
+.aq-viz-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+.aq-viz-filters .form-select { width: auto; max-width: 100%; }
+.aq-kpis-stats .aq-kpi { padding: 16px 18px 14px; }
+.aq-kpis-stats .aq-kpi-value { font-variant-numeric: normal; margin-top: 2px; }
+.aq-kpis-stats .aq-kpi-foot i { font-size: .8em; }
+.aq-viz-filters .form-select { width: min(100%, 34rem); }
