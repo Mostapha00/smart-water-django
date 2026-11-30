@@ -10,18 +10,28 @@ fraîchement chargées ; ils peuvent varier légèrement selon la date.
 
 ## 0. Préparer (avant la soutenance)
 
+Depuis le dossier `smart-water-django`, avec le Python du projet (sous Windows : `.\.venv\Scripts\python.exe`
+à la place de `python`, ou après `.\.venv\Scripts\Activate.ps1`) :
+
 ```bash
 pip install -r requirements-ml.txt
 python manage.py migrate
-python manage.py seed_demo
+python manage.py seed_demo --reset    # recharge l'école Ennour
 python manage.py seed_tekup --reset   # recharge TEK-UP : 3 ans de relevés et d'interventions
 python manage.py train_models         # entraîne puis recalcule tout (environ 5 s)
 python manage.py check_ml             # attendu : « 5 OK, 0 en échec, 0 ignoré(s) »
 python manage.py runserver
 ```
 
+**Après une répétition**, relancer les deux `--reset`, puis `train_models` : le relevé saisi, l'incident ouvert
+automatiquement, l'intervention planifiée et l'optimisation lancée sur l'un des deux sites pendant la répétition sont effacés, et la
+démonstration repart des mêmes chiffres. Les comptes utilisateurs ne sont pas touchés.
+
 Se connecter avec un compte **superutilisateur** (les boutons d'entraînement lui sont réservés).
 Pour donner ces droits à un compte existant, voir le README.
+
+Ouvrir une première fois la page *Intelligence artificielle* avant la soutenance : au premier affichage après le
+démarrage du serveur, le chargement des bibliothèques d'IA prend une dizaine de secondes ; ensuite, moins d'une seconde.
 
 ## 1. Prouver que les modèles fonctionnent
 

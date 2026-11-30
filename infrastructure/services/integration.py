@@ -84,16 +84,28 @@ def _date(v):
     return v.isoformat()
 
 
-def open_incidents_for_site(site):
-    """Incidents en investigation rattachés au site (équipement suspecté, analyse ou compteur), ou [] ."""
+def incidents_for_site(site):
+    """Tous les incidents rattachés au site (équipement suspecté, analyse ou compteur), ou None sans le module.
+
+    Le compteur est un lien générique : supprimer un compteur ne supprime pas ses incidents. Les commandes
+    seed_* --reset s'en servent donc pour ne pas laisser d'incident rattaché à un compteur disparu.
+    """
     LeakIncident = _model("quality_leaks", "LeakIncident")
     WaterMeter = _model("consumption", "WaterMeter")
     if LeakIncident is None:
-        return []
+        return None
     from django.db.models import Q
 
     condition = Q(suspected_pipe__zone__site=site) | Q(suspected_pump__zone__site=site) | Q(trigger_test__zone__site=site)
     if WaterMeter is not None:
         meter_ids = list(WaterMeter.objects.filter(zone__site=site).values_list("pk", flat=True))
         condition |= Q(meter_content_type__app_label="consumption", meter_content_type__model="watermeter", meter_object_id__in=meter_ids)
-    return list(LeakIncident.objects.filter(condition, status="investigation").distinct().order_by("-opened_at"))
+    return LeakIncident.objects.filter(condition)
+
+
+def open_incidents_for_site(site):
+    """Incidents en investigation rattachés au site (équipement suspecté, analyse ou compteur), ou [] ."""
+    incidents = incidents_for_site(site)
+    if incidents is None:
+        return []
+    return list(incidents.filter(status="investigation").distinct().order_by("-opened_at"))

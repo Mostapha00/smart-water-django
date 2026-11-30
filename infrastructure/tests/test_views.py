@@ -116,3 +116,31 @@ class MaquetteTests(TestCase):
         call_command("seed_demo", verbosity=0)
         self.assertEqual(Site.objects.filter(code="SIT-MNB-001").count(), 1)
         self.assertEqual(MaintenanceWork.objects.count(), 3)
+
+
+class SeedResetTests(TestCase):
+    """« seed_* --reset » après une répétition de la démonstration : aucun incident ne doit rester orphelin."""
+
+    def rehearse_leak(self, serial):
+        from consumption.models import WaterMeter
+        from quality_leaks.models import LeakIncident
+
+        meter = WaterMeter.objects.get(serial_number=serial)
+        LeakIncident.objects.create(meter=meter, description="Fuite détectée pendant une répétition")  # référence LI-…
+        return meter
+
+    def test_reset_removes_incidents_opened_on_the_site_meters(self):
+        from consumption.models import WaterMeter
+        from quality_leaks.models import LeakIncident
+
+        call_command("seed_demo", verbosity=0)
+        call_command("seed_tekup", verbosity=0)
+        for serial in ("MTR-GHZ-01", "MTR-ENNOUR-001"):
+            self.rehearse_leak(serial)
+        self.assertEqual(LeakIncident.objects.filter(reference__startswith="LI-").count(), 2)
+
+        call_command("seed_tekup", "--reset", verbosity=0)
+        call_command("seed_demo", "--reset", verbosity=0)
+        meters = set(WaterMeter.objects.values_list("pk", flat=True))
+        self.assertEqual(sorted(LeakIncident.objects.values_list("reference", flat=True)), ["FUI-ENNOUR-001", "FUI-GHZ-001"])
+        self.assertTrue(all(i.meter_object_id in meters for i in LeakIncident.objects.all()))

@@ -33,6 +33,7 @@ from accounts.models import NetworkTechnician
 from consumption.models import MeterReading, WaterMeter
 from infrastructure.management.commands._maintenance_history import simulate
 from infrastructure.models import MaintenanceWork, Site, WaterPipe, WaterPump, WaterZone
+from infrastructure.services.integration import incidents_for_site
 from quality_leaks.models import LeakIncident, WaterQualityTest
 from sustainability.models import ConservationTarget, SustainabilityProject
 
@@ -287,6 +288,7 @@ class Command(BaseCommand):
         if not site:
             return
         LeakIncident.objects.filter(reference__startswith=f"FUI-{P}-").delete()
+        incidents_for_site(site).delete()  # y compris ceux ouverts automatiquement (LI-…) sur les compteurs du site
         WaterQualityTest.objects.filter(zone__site=site).delete()
         MeterReading.objects.filter(meter__zone__site=site).delete()
         WaterMeter.objects.filter(zone__site=site).delete()
