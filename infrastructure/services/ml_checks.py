@@ -148,7 +148,7 @@ def check_failure() -> dict:
     if equipment:
         lines.append(("ok" if current == len(equipment) else "warn",
                       f"{current} équipement(s) sur {len(equipment)} calculé(s) par ce modèle"
-                      + ("." if current == len(equipment) else " : cliquez « Recalculer sans réentraîner ».")))
+                      + ("." if current == len(equipment) else " : cliquez « Entraîner les modèles ».")))
     return _result(key, title, lines)
 
 
@@ -235,7 +235,7 @@ def check_forecast() -> dict:
     if meters:
         lines.append(("ok" if current == len(meters) else "warn",
                       f"{current} compteur(s) sur {len(meters)} prévu(s) par ce modèle"
-                      + ("." if current == len(meters) else " : cliquez « Recalculer sans réentraîner ».")))
+                      + ("." if current == len(meters) else " : cliquez « Entraîner les modèles ».")))
     return _result(key, title, lines)
 
 

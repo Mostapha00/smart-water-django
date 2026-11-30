@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Accueil · AquaMind{% endblock %}
+{% block content %}
+<div class="aq-page-head">
+  <div>
+    <h1>AquaMind</h1>
+    <p class="aq-home-lead">Suivre la consommation d'eau d'un site, repérer les problèmes et choisir les actions qui réduisent le gaspillage. Les données sont saisies ou importées en CSV : aucun nouveau capteur n'est nécessaire.</p>
+  </div>
+</div>
+
+<h2 class="aq-home-section">Le scénario, en quatre étapes</h2>
+<div class="aq-home-steps">
+  <a class="aq-home-step" href="{% url 'consumption:meter_list' %}">
+    <span class="aq-home-step-n">1 · Enregistrer</span>
+    <span class="aq-home-step-title">{{ readings }} relevé{{ readings|pluralize }} de compteurs</span>
+    <span class="aq-home-step-text">Les index des compteurs sont saisis ou importés ; la consommation de chaque période est calculée.</span>
+    <span class="aq-home-step-link">Voir les compteurs <i class="bi bi-arrow-right"></i></span>
+  </a>
+  <a class="aq-home-step" href="{% url 'quality_leaks:incident_list' %}?etat=investigation">
+    <span class="aq-home-step-n">2 · Enquêter</span>
+    <span class="aq-home-step-title">{{ open_incidents }} incident{{ open_incidents|pluralize }} en cours</span>
+    <span class="aq-home-step-text">La consommation augmente : l'IA signale une fuite possible et un incident est ouvert.</span>
+    <span class="aq-home-step-link">Voir les incidents <i class="bi bi-arrow-right"></i></span>
+  </a>
+  <a class="aq-home-step" href="{% url 'infrastructure:work_list' %}">
+    <span class="aq-home-step-n">3 · Réparer</span>
+    <span class="aq-home-step-title">{{ open_works }} intervention{{ open_works|pluralize }} ouverte{{ open_works|pluralize }}</span>
+    <span class="aq-home-step-text">Un technicien confirme la fuite et répare la canalisation ou la pompe.</span>
+    <span class="aq-home-step-link">Voir les interventions <i class="bi bi-arrow-right"></i></span>
+  </a>
+  <a class="aq-home-step" href="{% url 'sustainability:dashboard' %}">
+    <span class="aq-home-step-n">4 · Mesurer</span>
+    <span class="aq-home-step-title">{{ projects }} projet{{ projects|pluralize }} d'économie</span>
+    <span class="aq-home-step-text">Les nouveaux relevés montrent l'eau économisée ; les projets sont choisis sous budget.</span>
+    <span class="aq-home-step-link">Voir les économies <i class="bi bi-arrow-right"></i></span>
+  </a>
+</div>
+
+<h2 class="aq-home-section">Les quatre modules</h2>
+<div class="aq-home-modules">
+  <a class="aq-home-module" href="{% url 'infrastructure:dashboard' %}">
+    <span class="aq-home-module-head"><span class="aq-nav-num">1</span>Réseau &amp; équipements</span>
+    <span class="aq-home-module-text">Sites, zones, canalisations et pompes ; interventions de maintenance.</span>
+    <span class="aq-home-figures"><span class="aq-home-figure"><strong>{{ sites }}</strong><span>sites</span></span><span class="aq-home-figure"><strong>{{ equipment }}</strong><span>équipements</span></span></span>
+    <span class="aq-home-ai"><i class="bi bi-cpu me-1"></i>IA : risque de panne à 30 jours</span>
+  </a>
+  <a class="aq-home-module" href="{% url 'consumption:dashboard' %}">
+    <span class="aq-home-module-head"><span class="aq-nav-num">2</span>Consommation &amp; factures</span>
+    <span class="aq-home-module-text">Relevés des compteurs, consommation calculée et factures SONEDE / ONAS.</span>
+    <span class="aq-home-figures"><span class="aq-home-figure"><strong>{{ meters }}</strong><span>compteurs</span></span><span class="aq-home-figure"><strong>{{ bills }}</strong><span>facture{{ bills|pluralize }}</span></span></span>
+    <span class="aq-home-ai"><i class="bi bi-cpu me-1"></i>IA : prévision de consommation</span>
+  </a>
+  <a class="aq-home-module" href="{% url 'quality_leaks:dashboard' %}">
+    <span class="aq-home-module-head"><span class="aq-nav-num">3</span>Qualité &amp; fuites</span>
+    <span class="aq-home-module-text">Analyses de laboratoire et incidents suivis jusqu'à leur résolution.</span>
+    <span class="aq-home-figures"><span class="aq-home-figure"><strong>{{ quality_tests }}</strong><span>analyse{{ quality_tests|pluralize }}</span></span><span class="aq-home-figure"><strong>{{ open_incidents }}</strong><span>incident{{ open_incidents|pluralize }} en cours</span></span></span>
+    <span class="aq-home-ai"><i class="bi bi-cpu me-1"></i>IA : détection des fuites</span>
+  </a>
+  <a class="aq-home-module" href="{% url 'sustainability:dashboard' %}">
+    <span class="aq-home-module-head"><span class="aq-nav-num">4</span>Économies &amp; audits</span>
+    <span class="aq-home-module-text">Objectifs d'économie, projets comparés sous budget et rapports d'audit.</span>
+    <span class="aq-home-figures"><span class="aq-home-figure"><strong>{{ projects }}</strong><span>projet{{ projects|pluralize }}</span></span><span class="aq-home-figure"><strong>{{ audits }}</strong><span>audit{{ audits|pluralize }}</span></span></span>
+    <span class="aq-home-ai"><i class="bi bi-cpu me-1"></i>Optimisation : choix des projets sous budget</span>
+  </a>
+</div>
+
+<h2 class="aq-home-section">Intelligence artificielle</h2>
+<a class="aq-home-module" href="{% url 'infrastructure:ml_dashboard' %}">
+  <span class="aq-home-module-head"><i class="bi bi-cpu text-primary"></i>Quatre modèles, et la preuve qu'ils fonctionnent</span>
+  <span class="aq-home-module-text">Risque de panne (Random Forest), détection des fuites (Isolation Forest), prévision de consommation (LightGBM) et choix des projets sous budget (PuLP), en graphiques.
+    {% if check %}{% if check.failed %}<strong class="text-danger">Dernière vérification : {{ check.failed }} en échec.</strong>{% else %}<strong class="text-success"><i class="bi bi-check-circle-fill"></i> Vérifiés le {{ check.ran_at|date:"d/m/Y" }} : {{ check.passed }} OK.</strong>{% endif %}{% endif %}</span>
+  <span class="aq-home-step-link">Voir le tableau de bord IA <i class="bi bi-arrow-right"></i></span>
+</a>
+{% endblock %}

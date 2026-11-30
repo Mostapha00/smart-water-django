@@ -276,9 +276,6 @@ a.aq-row:hover { background: var(--aq-bg); }
 .aq-note { display: flex; gap: 8px; align-items: flex-start; padding: 8px 12px; margin-bottom: 10px; border-radius: 10px; background: #fdf6e7; color: #7a560c; font-size: .84rem; }
 .aq-note i { margin-top: 2px; }
 .aq-dl-tight { padding: 4px 0 10px; font-size: .86rem; gap: 4px 14px; }
-.aq-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; padding: 16px 20px; }
-.aq-step { display: flex; gap: 12px; align-items: flex-start; }
-.aq-step-n { flex-shrink: 0; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--aq-accent-50); color: var(--aq-accent); font-weight: 700; }
 .aq-train-step { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid #eef2f7; }
 .aq-train-step:last-child { border-bottom: 0; }
 .aq-train-step > i { font-size: 1.1rem; margin-top: 1px; }
@@ -325,3 +322,28 @@ a.aq-row:hover { background: var(--aq-bg); }
 .aq-kpis-stats .aq-kpi-value { font-variant-numeric: normal; margin-top: 2px; }
 .aq-kpis-stats .aq-kpi-foot i { font-size: .8em; }
 .aq-viz-filters .form-select { width: min(100%, 34rem); }
+
+/* Numéro de module dans la navigation (un module par étudiant) */
+.aq-nav-num { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; flex-shrink: 0; font-size: .72rem; font-weight: 700; color: #6b7a90; background: #eef2f7; }
+.aq-nav-link.active .aq-nav-num { color: #fff; background: var(--aq-accent); }
+
+/* Accueil */
+.aq-home-lead { color: var(--aq-muted); max-width: 760px; margin: 0; }
+.aq-home-section { font-size: 1.05rem; font-weight: 650; margin: 28px 0 12px; }
+.aq-home-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+.aq-home-step { display: flex; flex-direction: column; gap: 6px; padding: 16px; background: var(--aq-surface); border: 1px solid var(--aq-border); border-radius: var(--aq-radius); color: inherit; text-decoration: none; transition: border-color .15s, box-shadow .15s; }
+.aq-home-step:hover { border-color: #b9cbe4; box-shadow: var(--aq-shadow); color: inherit; }
+.aq-home-step-n { font-size: .74rem; font-weight: 700; color: var(--aq-accent); text-transform: uppercase; letter-spacing: .06em; }
+.aq-home-step-title { font-weight: 650; }
+.aq-home-step-text { font-size: .84rem; color: var(--aq-muted); flex: 1; }
+.aq-home-step-link { font-size: .82rem; font-weight: 600; color: var(--aq-accent); }
+.aq-home-modules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 12px; }
+.aq-home-module { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; background: var(--aq-surface); border: 1px solid var(--aq-border); border-radius: var(--aq-radius); color: inherit; text-decoration: none; transition: border-color .15s, box-shadow .15s; }
+.aq-home-module:hover { border-color: #b9cbe4; box-shadow: var(--aq-shadow); color: inherit; }
+.aq-home-module-head { display: flex; align-items: center; gap: 10px; font-weight: 650; }
+.aq-home-module-head .aq-nav-num { width: 26px; height: 26px; font-size: .85rem; color: #fff; background: var(--aq-accent); }
+.aq-home-module-text { font-size: .84rem; color: var(--aq-muted); }
+.aq-home-figures { display: flex; gap: 18px; margin-top: auto; }
+.aq-home-figure strong { display: block; font-size: 1.35rem; font-weight: 700; line-height: 1.1; }
+.aq-home-figure span { font-size: .74rem; color: var(--aq-muted); }
+.aq-home-ai { font-size: .8rem; color: var(--aq-accent-600); background: var(--aq-accent-50); border-radius: 8px; padding: 5px 9px; }

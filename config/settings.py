@@ -120,7 +120,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 TEST_RUNNER = "config.test_runner.IsolatedMLTestRunner"
 
 LOGIN_URL = "login"
-LOGIN_REDIRECT_URL = "infrastructure:site_list"
+LOGIN_REDIRECT_URL = "home"
 LOGOUT_REDIRECT_URL = "login"
 
 # ---------------------------------------------------------------------------

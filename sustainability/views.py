@@ -17,7 +17,7 @@ from .services.dashboard import executive_metrics
 from .services.optimization import optimize_projects
 from .services.pdf import PdfUnavailable, render_audit_pdf
 
-MODULE = {"module_label": "Durabilité & BI", "module_url": reverse_lazy("sustainability:dashboard")}
+MODULE = {"module_label": "Économies & audits", "module_url": reverse_lazy("sustainability:dashboard")}
 LABELS = {  # (singulier, liste) pour les titres de pages
     "conservationtarget": ("cible de conservation", "sustainability:target_list"),
     "sustainabilityproject": ("projet", "sustainability:project_list"),

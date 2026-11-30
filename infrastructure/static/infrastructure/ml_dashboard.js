@@ -33,6 +33,13 @@
       button.textContent = open ? "Masquer le tableau" : "Voir le tableau";
     });
   });
+  // Boutons « Vérifier » et « Entraîner » : quelques secondes de calcul, on l'indique.
+  document.querySelectorAll("form[data-aq-busy]").forEach((form) => {
+    form.addEventListener("submit", () => {
+      document.querySelectorAll("form[data-aq-busy] button").forEach((b) => { b.disabled = true; });
+      form.querySelector("button").innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Calcul en cours…';
+    });
+  });
   // Changer de compteur recharge la page sur la section consommation.
   document.querySelectorAll("select[data-autosubmit]").forEach((select) => {
     select.addEventListener("change", () => select.form.submit());

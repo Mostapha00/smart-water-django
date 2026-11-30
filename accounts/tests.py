@@ -88,7 +88,7 @@ class SignUpTests(TestCase):
 
     def test_signup_creates_a_read_only_account_and_logs_in(self):
         response = self.client.post(reverse("signup"), VALID, follow=True)
-        self.assertRedirects(response, reverse("infrastructure:site_list"))
+        self.assertRedirects(response, reverse("home"))
         self.assertContains(response, "Bienvenue Amira")
         user = User.objects.get(username="amira")
         self.assertEqual(user.email, "amira.trabelsi@example.tn")
@@ -127,7 +127,7 @@ class SignUpTests(TestCase):
 
     def test_logged_in_user_is_redirected_away_from_signup(self):
         self.client.force_login(User.objects.create_user("x", password="x-Pass-12345"))
-        self.assertRedirects(self.client.get(reverse("signup")), reverse("infrastructure:site_list"))
+        self.assertRedirects(self.client.get(reverse("signup")), reverse("home"))
 
     def test_signup_requires_csrf(self):
         client = Client(enforce_csrf_checks=True)
@@ -144,7 +144,7 @@ class LoginLogoutTests(TestCase):
 
     def test_login_then_logout(self):
         response = self.client.post(reverse("login"), {"username": "sami", "password": "x-Pass-12345"})
-        self.assertRedirects(response, reverse("infrastructure:site_list"))
+        self.assertRedirects(response, reverse("home"))
         self.assertEqual(self.client.get(reverse("infrastructure:site_list")).status_code, 200)
         self.client.post(reverse("logout"))
         self.assertEqual(self.client.get(reverse("infrastructure:site_list")).status_code, 302)
@@ -157,7 +157,7 @@ class LoginLogoutTests(TestCase):
 
     def test_logged_in_user_is_redirected_away_from_login(self):
         self.client.force_login(self.user)
-        self.assertRedirects(self.client.get(reverse("login")), reverse("infrastructure:site_list"))
+        self.assertRedirects(self.client.get(reverse("login")), reverse("home"))
 
     def test_login_honours_next(self):
         target = reverse("infrastructure:work_list")
@@ -167,4 +167,4 @@ class LoginLogoutTests(TestCase):
     def test_login_rejects_external_next(self):
         response = self.client.post(reverse("login"),
                                     {"username": "sami", "password": "x-Pass-12345", "next": "https://evil.example/"})
-        self.assertRedirects(response, reverse("infrastructure:site_list"))
+        self.assertRedirects(response, reverse("home"))
