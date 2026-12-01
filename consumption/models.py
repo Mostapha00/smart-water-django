@@ -13,10 +13,10 @@ from django.utils import timezone
 
 class WaterMeter(models.Model):
     class CustomerCategory(models.TextChoices):
-        HOUSEHOLD = "household", "Ménage"
+        HOUSEHOLD = "household", "Household"
         COMMERCIAL = "commercial", "Commercial"
-        INDUSTRIAL = "industrial", "Industriel"
-        PUBLIC = "public", "Service public"
+        INDUSTRIAL = "industrial", "Industrial"
+        PUBLIC = "public", "Public service"
 
     zone = models.ForeignKey("infrastructure.WaterZone", on_delete=models.PROTECT, related_name="water_meters")
     serial_number = models.CharField(max_length=60, unique=True)
@@ -38,9 +38,9 @@ class WaterMeter(models.Model):
     def clean(self):
         super().clean()
         if self.installed_on and self.installed_on > timezone.localdate():
-            raise ValidationError({"installed_on": "La date d'installation ne peut pas être future."})
+            raise ValidationError({"installed_on": "The installation date cannot be in the future."})
         if self.horizon_days < 1:
-            raise ValidationError({"horizon_days": "L'horizon doit être positif."})
+            raise ValidationError({"horizon_days": "The horizon must be positive."})
 
     def forecast_consumption(self, horizon_days=None, save=True):
         """Forecast volume: trained LightGBM model when available, else the average daily rate."""
@@ -84,13 +84,13 @@ class WaterMeter(models.Model):
                 try:
                     content = content.decode("utf-8-sig")
                 except UnicodeDecodeError as exc:
-                    raise ValidationError("Le fichier doit être un CSV encodé en UTF-8.") from exc
+                    raise ValidationError("The file must be a UTF-8 encoded CSV.") from exc
         else:
             content = str(csv_file)
         rows = csv.DictReader(io.StringIO(content))
         names = {name.strip().lower() for name in (rows.fieldnames or []) if name}
         if not {"recorded_at", "index_m3"}.issubset(names):
-            raise ValidationError("Le CSV doit contenir les colonnes recorded_at et index_m3.")
+            raise ValidationError("The CSV must have the columns recorded_at and index_m3.")
         parsed = {}
         for line, row in enumerate(rows, start=2):
             normalized = {str(k).strip().lower(): v for k, v in row.items() if k}
@@ -100,24 +100,24 @@ class WaterMeter(models.Model):
                     recorded_at = timezone.make_aware(recorded_at)
                 index = Decimal((normalized["index_m3"] or "").strip())
             except (KeyError, ValueError, InvalidOperation, AttributeError) as exc:
-                raise ValidationError(f"Ligne {line} invalide : date ISO et index numérique attendus.") from exc
+                raise ValidationError(f"Line {line} is invalid: an ISO date and a numeric index are expected.") from exc
             if not index.is_finite() or index < 0:
-                raise ValidationError(f"Ligne {line} : un index de compteur doit être un nombre positif.")
+                raise ValidationError(f"Line {line}: a meter index must be a positive number.")
             if parsed.get(recorded_at, index) != index:
-                raise ValidationError(f"Ligne {line} : deux index différents pour la même date.")
+                raise ValidationError(f"Line {line}: two different indexes for the same date.")
             parsed[recorded_at] = index
         if not parsed:
-            raise ValidationError("Le CSV ne contient aucun relevé.")
+            raise ValidationError("The CSV contains no reading.")
         with transaction.atomic():
             if replace:
                 self.readings.all().delete()
             existing = dict(self.readings.values_list("recorded_at", "index_m3"))
             for when, index in parsed.items():
                 if when in existing and existing[when] != index:
-                    raise ValidationError(f"Le relevé du {when:%d/%m/%Y %H:%M} existe déjà avec un autre index.")
+                    raise ValidationError(f"The reading of {when:%d/%m/%Y %H:%M} already exists with another index.")
             combined = sorted({**existing, **parsed}.items())
             if any(later[1] < earlier[1] for earlier, later in zip(combined, combined[1:])):
-                raise ValidationError("L'index cumulé doit augmenter avec le temps : rien n'a été importé.")
+                raise ValidationError("The cumulative index must increase over time: nothing was imported.")
             return [self.readings.create(recorded_at=when, index_m3=index, source=source)
                     for when, index in sorted(parsed.items()) if when not in existing]
 
@@ -145,8 +145,8 @@ class MeterReading(models.Model):
     index_m3 = models.DecimalField(max_digits=14, decimal_places=3, validators=[MinValueValidator(Decimal("0"))])
     source = models.CharField(max_length=30, default="manual")
     anomaly_score = models.DecimalField(max_digits=8, decimal_places=3, null=True, blank=True)
-    is_anomaly = models.BooleanField("fuite possible", null=True, blank=True,
-                                     help_text="Consommation atypique et supérieure à l'habitude du compteur. Vide = non analysé.")
+    is_anomaly = models.BooleanField("possible leak", null=True, blank=True,
+                                     help_text="Unusual consumption, above the meter's normal level. Empty = not analyzed yet.")
     model_version = models.CharField(max_length=40, blank=True)
     analyzed_at = models.DateTimeField(null=True, blank=True)
 
@@ -162,7 +162,7 @@ class MeterReading(models.Model):
         if self.meter_id:
             previous = self.meter.readings.filter(recorded_at__lt=self.recorded_at).order_by("-recorded_at").first()
             if previous and self.index_m3 < previous.index_m3:
-                raise ValidationError({"index_m3": "L'index cumulé doit être croissant."})
+                raise ValidationError({"index_m3": "The cumulative index must increase."})
 
     def calculate_volume(self, previous=None):
         if previous is None:
@@ -171,7 +171,7 @@ class MeterReading(models.Model):
             return None
         volume = self.index_m3 - previous.index_m3
         if volume < 0:
-            raise ValidationError("L'index cumulé est inférieur au relevé précédent.")
+            raise ValidationError("The cumulative index is lower than the previous reading.")
         return volume
 
     def detect_anomaly(self, save=True):
@@ -210,9 +210,9 @@ class TariffBand(models.Model):
     def clean(self):
         super().clean()
         if self.valid_until and self.valid_until < self.valid_from:
-            raise ValidationError({"valid_until": "La fin doit être postérieure au début."})
+            raise ValidationError({"valid_until": "The end must be after the start."})
         if self.upper_bound_m3 is not None and self.upper_bound_m3 <= self.lower_bound_m3:
-            raise ValidationError({"upper_bound_m3": "La borne supérieure doit être strictement supérieure."})
+            raise ValidationError({"upper_bound_m3": "The upper bound must be strictly greater."})
 
     def charge(self, volume):
         volume = Decimal(str(volume))
@@ -247,10 +247,10 @@ class WaterBill(models.Model):
     def clean(self):
         super().clean()
         if self.period_end < self.period_start:
-            raise ValidationError({"period_end": "La fin de période doit être postérieure au début."})
+            raise ValidationError({"period_end": "The period end must be after its start."})
         for band in (self.sonede_band, self.onas_band):
             if band and band.customer_category != self.meter.customer_category:
-                raise ValidationError("La catégorie du tarif doit correspondre au compteur.")
+                raise ValidationError("The tariff category must match the meter.")
 
     def calculate_amounts(self, save=True):
         values = {}

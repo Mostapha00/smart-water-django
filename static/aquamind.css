@@ -287,10 +287,10 @@ a.aq-row:hover { background: var(--aq-bg); }
 .aq-grid-even { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
 .aq-stackbar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: #eef2f7; }
 .aq-stackbar span { display: block; height: 100%; }
-.aq-fill-en_service, .aq-risk-faible { background: #1f8a5b; }
-.aq-fill-a_surveiller, .aq-risk-moyen { background: #d9960f; }
-.aq-fill-en_panne, .aq-risk-eleve { background: #c4402f; }
-.aq-fill-hors_service, .aq-risk-non_calcule { background: #a3afc2; }
+.aq-fill-en_service, .aq-risk-low { background: #1f8a5b; }
+.aq-fill-a_surveiller, .aq-risk-medium { background: #d9960f; }
+.aq-fill-en_panne, .aq-risk-high { background: #c4402f; }
+.aq-fill-hors_service, .aq-risk-unknown { background: #a3afc2; }
 .aq-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 .aq-filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 20px; border-bottom: 1px solid #eef2f7; }
 .aq-filters .form-control, .aq-filters .form-select { width: auto; flex: 1 1 150px; min-width: 0; }
@@ -321,7 +321,7 @@ a.aq-row:hover { background: var(--aq-bg); }
 .aq-kpis-stats .aq-kpi { padding: 16px 18px 14px; }
 .aq-kpis-stats .aq-kpi-value { font-variant-numeric: normal; margin-top: 2px; }
 .aq-kpis-stats .aq-kpi-foot i { font-size: .8em; }
-.aq-viz-filters .form-select { width: min(100%, 34rem); }
+.aq-viz-filters .form-select { width: min(100%, 44rem); }
 
 /* Numéro de module dans la navigation (un module par étudiant) */
 .aq-nav-num { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; flex-shrink: 0; font-size: .72rem; font-weight: 700; color: #6b7a90; background: #eef2f7; }

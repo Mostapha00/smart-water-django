@@ -1,54 +1,54 @@
 {% extends "base.html" %}
 {% load aquamind_ml %}
-{% block title %}Détail des modèles d'IA · AquaMind{% endblock %}
+{% block title %}AI model details · AquaMind{% endblock %}
 {% block content %}
 <div class="aq-page-head">
   <div>
-    <div class="aq-crumbs"><a href="/">Accueil</a><i class="bi bi-chevron-right"></i><a href="{% url 'infrastructure:ml_dashboard' %}">Intelligence artificielle</a><i class="bi bi-chevron-right"></i><span>Détail des modèles</span></div>
-    <h1>Détail et vérification des modèles</h1>
-    <p>Pour chaque modèle : ce qu'il fait, s'il est actif, ses chiffres de test et la règle qui le remplace s'il manque.</p>
+    <div class="aq-crumbs"><a href="/">Home</a><i class="bi bi-chevron-right"></i><a href="{% url 'infrastructure:ml_dashboard' %}">Artificial intelligence</a><i class="bi bi-chevron-right"></i><span>Model details</span></div>
+    <h1>Model details and checks</h1>
+    <p>For each model: what it does, whether it is active, its test figures and the rule that replaces it when it is missing.</p>
   </div>
   <div class="aq-page-actions">
-    <a class="btn btn-outline-primary" href="{% url 'infrastructure:ml_dashboard' %}"><i class="bi bi-graph-up-arrow"></i>Tableau de bord IA</a>
+    <a class="btn btn-outline-primary" href="{% url 'infrastructure:ml_dashboard' %}"><i class="bi bi-graph-up-arrow"></i>AI dashboard</a>
     {% if user.is_staff %}
     <form method="post" action="{% url 'infrastructure:ml_check' %}" class="m-0" data-aq-busy>{% csrf_token %}
-      <button class="btn btn-outline-success" title="Teste chaque modèle sur des cas dont la bonne réponse est connue, sans rien modifier"><i class="bi bi-clipboard-check"></i>Vérifier les modèles</button></form>
+      <button class="btn btn-outline-success" title="Tests each model on cases whose right answer is known, without changing anything"><i class="bi bi-clipboard-check"></i>Check the models</button></form>
     {% endif %}
     {% if user.is_superuser %}
     <form method="post" action="{% url 'infrastructure:ml_train' %}" class="m-0" data-aq-busy>{% csrf_token %}<input type="hidden" name="mode" value="full">
-      <button class="btn btn-primary" title="Entraîne le Random Forest et LightGBM puis recalcule tout"><i class="bi bi-cpu"></i>Entraîner les modèles</button></form>
+      <button class="btn btn-primary" title="Trains the Random Forest and LightGBM, then recalculates everything"><i class="bi bi-cpu"></i>Train the models</button></form>
     {% endif %}
   </div>
 </div>
 
 {% if missing_packages %}
 <div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-1"></i>
-  <strong>Paquets d'IA manquants :</strong> {% for p in missing_packages %}{{ p.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.
-  Les règles de secours sont utilisées à la place. Installez-les avec <code>pip install -r requirements-ml.txt</code>, puis relancez le serveur.
+  <strong>Missing AI packages:</strong> {% for p in missing_packages %}{{ p.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.
+  The fallback rules are used instead. Install them with <code>pip install -r requirements-ml.txt</code>, then restart the server.
 </div>
 {% endif %}
 
 <div class="aq-kpis cols-3">
   <div class="aq-kpi violet">
     <span class="aq-kpi-icon"><i class="bi bi-cpu"></i></span>
-    <div class="aq-kpi-body"><div class="aq-kpi-label">Modèles actifs</div><div class="aq-kpi-value">{{ ml_active }}<small>/ 4</small></div><div class="aq-kpi-foot">la potabilité reste une règle, volontairement</div></div>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Active models</div><div class="aq-kpi-value">{{ ml_active }}<small>/ 4</small></div><div class="aq-kpi-foot">drinking water stays a rule, on purpose</div></div>
   </div>
   <div class="aq-kpi blue">
     <span class="aq-kpi-icon"><i class="bi bi-clock-history"></i></span>
-    <div class="aq-kpi-body"><div class="aq-kpi-label">Dernier entraînement</div>
-      <div class="aq-kpi-value aq-kpi-value-sm">{% if report %}{{ report.ran_at|date:"d/m/Y H:i" }}{% else %}Jamais{% endif %}</div>
-      <div class="aq-kpi-foot">{% if report %}par {{ report.by }}{% if report.predict_only %} · recalcul seul{% endif %}{% else %}lancez un entraînement{% endif %}</div></div>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Last training</div>
+      <div class="aq-kpi-value aq-kpi-value-sm">{% if report %}{{ report.ran_at|date:"d/m/Y H:i" }}{% else %}Never{% endif %}</div>
+      <div class="aq-kpi-foot">{% if report %}by {{ report.by }}{% if report.predict_only %} · recalculation only{% endif %}{% else %}run a training{% endif %}</div></div>
   </div>
   <div class="aq-kpi {% if check and not check.failed %}green{% else %}amber{% endif %}">
     <span class="aq-kpi-icon"><i class="bi bi-clipboard-check"></i></span>
-    <div class="aq-kpi-body"><div class="aq-kpi-label">Dernière vérification</div>
-      <div class="aq-kpi-value aq-kpi-value-sm">{% if check %}{{ check.passed }} OK{% if check.failed %}, {{ check.failed }} en échec{% endif %}{% else %}Jamais{% endif %}</div>
-      <div class="aq-kpi-foot">{% if check %}le {{ check.ran_at|date:"d/m/Y H:i" }} · détail en bas de page{% else %}« Vérifier les modèles » ou python manage.py check_ml{% endif %}</div></div>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Last check</div>
+      <div class="aq-kpi-value aq-kpi-value-sm">{% if check %}{{ check.passed }} passed{% if check.failed %}, {{ check.failed }} failed{% endif %}{% else %}Never{% endif %}</div>
+      <div class="aq-kpi-foot">{% if check %}on {{ check.ran_at|date:"d/m/Y H:i" }} · details at the bottom{% else %}"Check the models" or python manage.py check_ml{% endif %}</div></div>
   </div>
 </div>
 
-<p class="small text-body-secondary mb-3">Chaque résultat affiché dans l'application porte un badge :
-  <span class="badge text-bg-success">Modèle IA</span> <span class="badge text-bg-warning">Modèle IA · démo</span> <span class="badge text-bg-secondary">Règle</span>.</p>
+<p class="small text-body-secondary mb-3">Every result shown in the app carries a badge:
+  <span class="badge text-bg-success">AI model</span> <span class="badge text-bg-warning">AI model · demo</span> <span class="badge text-bg-secondary">Rule</span>.</p>
 
 <div class="aq-ml-grid">
   {% for card in cards %}
@@ -58,14 +58,14 @@
       <span class="aq-pill {{ card.state_color }}">{{ card.state_label }}</span>
     </div>
     <div class="aq-ml-body">
-      <div class="small text-body-secondary mb-1"><span class="fw-semibold">{{ card.algorithm }}</span> · module {{ card.module }}{% if card.package %} · paquet {{ card.package.name }} {% if card.package.installed %}<i class="bi bi-check-circle-fill text-success" title="installé"></i>{% else %}<i class="bi bi-x-circle-fill text-danger" title="non installé"></i>{% endif %}{% endif %}</div>
+      <div class="small text-body-secondary mb-1"><span class="fw-semibold">{{ card.algorithm }}</span> · module {{ card.module }}{% if card.package %} · package {{ card.package.name }} {% if card.package.installed %}<i class="bi bi-check-circle-fill text-success" title="installed"></i>{% else %}<i class="bi bi-x-circle-fill text-danger" title="not installed"></i>{% endif %}{% endif %}</div>
       <p class="mb-2">{{ card.what }}</p>
       {% if card.note %}<div class="aq-note"><i class="bi bi-info-circle"></i>{{ card.note }}</div>{% endif %}
       {% if card.facts %}
       <dl class="aq-dl aq-dl-tight">{% for label, value in card.facts %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
       {% endif %}
       {% if card.split %}
-      <div class="d-flex flex-wrap gap-1 mb-2 small"><span class="text-body-secondary me-1">Résultats actuels :</span>{% for s in card.split %}<span class="aq-pill {{ s.color }}">{{ s.label }} · {{ s.n }}</span>{% endfor %}</div>
+      <div class="d-flex flex-wrap gap-1 mb-2 small"><span class="text-body-secondary me-1">Current results:</span>{% for s in card.split %}<span class="aq-pill {{ s.color }}">{{ s.label }} · {{ s.n }}</span>{% endfor %}</div>
       {% endif %}
     </div>
     {% if card.results %}
@@ -80,25 +80,25 @@
     </div>
     {% elif card.results_title %}
     <div class="aq-ml-sub">{{ card.results_title }}</div>
-    <div class="aq-empty py-3">Rien à afficher pour l'instant.</div>
+    <div class="aq-empty py-3">Nothing to show yet.</div>
     {% endif %}
     <div class="aq-ml-foot">
-      <div><span class="text-body-secondary">Où le voir :</span>{% for label, url in card.where %} <a href="{{ url }}">{{ label }}</a>{% if not forloop.last %} ·{% endif %}{% endfor %}</div>
-      <div class="text-body-secondary">Sans modèle : <span class="mono">{{ card.fallback }}</span></div>
+      <div><span class="text-body-secondary">Where to see it:</span>{% for label, url in card.where %} <a href="{{ url }}">{{ label }}</a>{% if not forloop.last %} ·{% endif %}{% endfor %}</div>
+      <div class="text-body-secondary">Without the model: <span class="mono">{{ card.fallback }}</span></div>
     </div>
   </section>
   {% endfor %}
 </div>
 
 <section class="aq-panel mt-4" id="verification">
-  <div class="aq-panel-head"><h2><i class="bi bi-clipboard-check"></i>Vérification des modèles</h2>{% if check %}<span class="small text-body-secondary">{{ check.ran_at|date:"d/m/Y H:i" }} · {{ check.by }} · {{ check.passed }} OK, {{ check.failed }} en échec{% if check.skipped %}, {{ check.skipped }} ignoré(s){% endif %}</span>{% endif %}</div>
+  <div class="aq-panel-head"><h2><i class="bi bi-clipboard-check"></i>Model checks</h2>{% if check %}<span class="small text-body-secondary">{{ check.ran_at|date:"d/m/Y H:i" }} · {{ check.by }} · {{ check.passed }} passed, {{ check.failed }} failed{% if check.skipped %}, {{ check.skipped }} skipped{% endif %}</span>{% endif %}</div>
   {% if check %}
   <div class="aq-ml-body">
-    <p class="small text-body-secondary mb-2">Chaque modèle est testé sur des cas dont la bonne réponse est connue. Les compteurs de test sont créés puis effacés : rien n'est modifié.</p>
+    <p class="small text-body-secondary mb-2">Each model is tested on cases whose right answer is known. The test meters are created, then removed: nothing is changed.</p>
     {% for c in check.checks %}
     <div class="aq-train-step">
       <i class="bi {% if c.status == 'pass' %}bi-check-circle-fill text-success{% elif c.status == 'fail' %}bi-x-circle-fill text-danger{% else %}bi-dash-circle-fill text-warning{% endif %}"></i>
-      <div><div class="fw-semibold">{{ c.title }} <span class="aq-pill {% if c.status == 'pass' %}green{% elif c.status == 'fail' %}red{% else %}amber{% endif %}">{% if c.status == 'pass' %}OK{% elif c.status == 'fail' %}Échec{% else %}Ignoré{% endif %}</span></div>
+      <div><div class="fw-semibold">{{ c.title }} <span class="aq-pill {% if c.status == 'pass' %}green{% elif c.status == 'fail' %}red{% else %}amber{% endif %}">{% if c.status == 'pass' %}Passed{% elif c.status == 'fail' %}Failed{% else %}Skipped{% endif %}</span></div>
         {% for level, text in c.lines %}
         <div class="small aq-check-line{% if level == 'fail' %} text-danger{% elif level == 'warn' %} text-warning-emphasis{% elif level == 'info' %} text-body-secondary{% endif %}"><i class="bi {% if level == 'ok' %}bi-check2 text-success{% elif level == 'fail' %}bi-x-lg{% elif level == 'warn' %}bi-exclamation-triangle{% else %}bi-info-circle{% endif %}"></i><span>{{ text }}</span></div>
         {% endfor %}
@@ -107,12 +107,12 @@
     {% endfor %}
   </div>
   {% else %}
-  <div class="aq-empty"><i class="bi bi-clipboard-check"></i>Aucune vérification enregistrée.{% if user.is_staff %} Cliquez sur « Vérifier les modèles ».{% else %} Un administrateur peut la lancer.{% endif %}</div>
+  <div class="aq-empty"><i class="bi bi-clipboard-check"></i>No check recorded.{% if user.is_staff %} Click "Check the models".{% else %} An administrator can run it.{% endif %}</div>
   {% endif %}
 </section>
 
 <section class="aq-panel mt-4">
-  <div class="aq-panel-head"><h2><i class="bi bi-journal-check"></i>Dernier entraînement</h2>{% if report %}<span class="small text-body-secondary">{{ report.ran_at|date:"d/m/Y H:i" }} · {{ report.by }}</span>{% endif %}</div>
+  <div class="aq-panel-head"><h2><i class="bi bi-journal-check"></i>Last training</h2>{% if report %}<span class="small text-body-secondary">{{ report.ran_at|date:"d/m/Y H:i" }} · {{ report.by }}</span>{% endif %}</div>
   {% if report %}
   <div class="aq-ml-body">
     {% for step in report.steps %}
@@ -123,18 +123,18 @@
         {% if step.warning %}<div class="small text-warning-emphasis">{{ step.warning }}</div>{% endif %}</div>
     </div>
     {% empty %}
-    <p class="small text-body-secondary mb-2">Recalcul seul, sans réentraînement.</p>
+    <p class="small text-body-secondary mb-2">Recalculation only, without retraining.</p>
     {% endfor %}
     <div class="aq-train-step">
       <i class="bi bi-arrow-repeat text-primary"></i>
-      <div><div class="fw-semibold">Prédictions recalculées</div>
-        <div class="small text-body-secondary">Risque de panne : {% for version, n in report.risk_versions.items %}{{ n }} × <span class="mono">{{ version }}</span>{% if not forloop.last %}, {% endif %}{% empty %}aucun équipement{% endfor %}</div>
-        <div class="small text-body-secondary">Prévisions : {% for version, n in report.forecast_versions.items %}{{ n }} × <span class="mono">{{ version }}</span>{% if not forloop.last %}, {% endif %}{% empty %}aucun compteur avec 2 relevés{% endfor %}</div>
-        <div class="small text-body-secondary">Fuites ({{ report.anomalies.version }}) : {{ report.anomalies.anomalies }} relevé(s) signalé(s) sur {{ report.anomalies.analyzed }}, {{ report.anomalies.incidents_opened }} incident(s) ouvert(s)</div></div>
+      <div><div class="fw-semibold">Predictions recalculated</div>
+        <div class="small text-body-secondary">Failure risk: {% for version, n in report.risk_versions.items %}{{ n }} × <span class="mono">{{ version }}</span>{% if not forloop.last %}, {% endif %}{% empty %}no equipment{% endfor %}</div>
+        <div class="small text-body-secondary">Forecasts: {% for version, n in report.forecast_versions.items %}{{ n }} × <span class="mono">{{ version }}</span>{% if not forloop.last %}, {% endif %}{% empty %}no meter with 2 readings{% endfor %}</div>
+        <div class="small text-body-secondary">Leaks ({{ report.anomalies.version }}): {{ report.anomalies.anomalies }} reading(s) flagged out of {{ report.anomalies.analyzed }}, {{ report.anomalies.incidents_opened }} incident(s) opened</div></div>
     </div>
   </div>
   {% else %}
-  <div class="aq-empty"><i class="bi bi-cpu"></i>Aucun entraînement enregistré.{% if user.is_superuser %} Cliquez sur « Entraîner les modèles ».{% else %} Un administrateur doit lancer l'entraînement.{% endif %}</div>
+  <div class="aq-empty"><i class="bi bi-cpu"></i>No training recorded.{% if user.is_superuser %} Click "Train the models".{% else %} An administrator must run the training.{% endif %}</div>
   {% endif %}
 </section>
 {% endblock %}
@@ -144,7 +144,7 @@ document.querySelectorAll("form[data-aq-busy]").forEach(function (form) {
   form.addEventListener("submit", function () {
     document.querySelectorAll("form[data-aq-busy] button").forEach(function (b) { b.disabled = true; });
     var button = form.querySelector("button");
-    button.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Calcul en cours…';
+    button.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Working…';
   });
 });
 </script>

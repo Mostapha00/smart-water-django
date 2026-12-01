@@ -12,33 +12,33 @@ class WaterQualityTestForm(forms.ModelForm):
         model = WaterQualityTest
         fields = ("zone", "sampled_at", "laboratory", "ph", "turbidity_ntu", "chlorine_mg_l", "conductivity_us_cm")
         widgets = {"sampled_at": DATETIME}
-        labels = {"zone": "Zone", "sampled_at": "Prélevé le", "laboratory": "Laboratoire", "ph": "pH",
-                  "turbidity_ntu": "Turbidité (NTU)", "chlorine_mg_l": "Chlore (mg/L)", "conductivity_us_cm": "Conductivité (µS/cm)"}
+        labels = {"zone": "Zone", "sampled_at": "Sampled on", "laboratory": "Laboratory", "ph": "pH",
+                  "turbidity_ntu": "Turbidity (NTU)", "chlorine_mg_l": "Chlorine (mg/L)", "conductivity_us_cm": "Conductivity (µS/cm)"}
 
 
 class AlertRuleForm(forms.ModelForm):
     class Meta:
         model = AlertRule
         fields = "__all__"
-        labels = {"name": "Nom", "version_code": "Version", "parameter": "Paramètre", "operator": "Opérateur",
-                  "threshold": "Seuil", "unit": "Unité", "severity": "Sévérité",
-                  "source_reference": "Référence (norme, source)", "active": "Active"}
-        help_texts = {"severity": "« critical » ouvre automatiquement un incident quand une analyse enfreint la règle.",
-                      "version_code": "Changer de version quand le seuil change, pour garder la trace des anciens incidents."}
+        labels = {"name": "Name", "version_code": "Version", "parameter": "Parameter", "operator": "Operator",
+                  "threshold": "Threshold", "unit": "Unit", "severity": "Severity",
+                  "source_reference": "Reference (standard, source)", "active": "Active"}
+        help_texts = {"severity": "\"critical\" opens an incident automatically when a test breaks the rule.",
+                      "version_code": "Change the version when the threshold changes, to keep track of past incidents."}
 
 
 class LeakIncidentForm(forms.ModelForm):
     """Le compteur est choisi dans une liste (le modèle le stocke en relation générique)."""
 
-    meter = forms.ModelChoiceField(label="Compteur", queryset=WaterMeter.objects.select_related("zone"), required=False)
+    meter = forms.ModelChoiceField(label="Meter", queryset=WaterMeter.objects.select_related("zone"), required=False)
 
     class Meta:
         model = LeakIncident
         fields = ("trigger_test", "rule", "technician", "suspected_pipe", "suspected_pump", "position_on_pipe", "description")
-        labels = {"trigger_test": "Analyse déclencheuse", "rule": "Règle d'alerte", "technician": "Technicien assigné",
-                  "suspected_pipe": "Canalisation suspectée", "suspected_pump": "Pompe suspectée",
-                  "position_on_pipe": "Position sur la canalisation (0 à 1)", "description": "Description"}
-        help_texts = {"position_on_pipe": "Pour la maquette 3D : 0 = début, 0,5 = milieu, 1 = fin de la canalisation."}
+        labels = {"trigger_test": "Triggering test", "rule": "Alert rule", "technician": "Assigned technician",
+                  "suspected_pipe": "Suspected pipe", "suspected_pump": "Suspected pump",
+                  "position_on_pipe": "Position on the pipe (0 to 1)", "description": "Description"}
+        help_texts = {"position_on_pipe": "For the 3D view: 0 = start, 0.5 = middle, 1 = end of the pipe."}
 
     field_order = ["meter", "trigger_test", "rule", "technician", "suspected_pipe", "suspected_pump", "position_on_pipe", "description"]
 
@@ -50,9 +50,9 @@ class LeakIncidentForm(forms.ModelForm):
     def clean(self):
         data = super().clean()
         if not data.get("meter") and not data.get("trigger_test"):
-            raise forms.ValidationError("Indiquez la source de l'incident : un compteur, une analyse d'eau, ou les deux.")
+            raise forms.ValidationError("Give the source of the incident: a meter, a water test, or both.")
         if data.get("suspected_pipe") and data.get("suspected_pump"):
-            raise forms.ValidationError("Choisissez une canalisation OU une pompe suspectée, pas les deux.")
+            raise forms.ValidationError("Choose a suspected pipe OR pump, not both.")
         return data
 
     def save(self, commit=True):

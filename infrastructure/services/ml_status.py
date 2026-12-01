@@ -19,15 +19,15 @@ from .ml_pipeline import last_report
 
 PACKAGES = [
     ("sklearn", "scikit-learn", "Random Forest, Isolation Forest"),
-    ("lightgbm", "LightGBM", "prévision de consommation"),
-    ("pulp", "PuLP", "optimisation budgétaire"),
-    ("reportlab", "ReportLab", "audit PDF"),
+    ("lightgbm", "LightGBM", "consumption forecast"),
+    ("pulp", "PuLP", "budget optimization"),
+    ("reportlab", "ReportLab", "PDF audit"),
 ]
 STATES = {
-    "active": ("Modèle IA actif", "green"),
-    "demo": ("Modèle IA · démo", "amber"),
-    "rule": ("Règle de secours", ""),
-    "solver": ("Solveur actif", "green"),
+    "active": ("AI model active", "green"),
+    "demo": ("AI model · demo", "amber"),
+    "rule": ("Fallback rule", ""),
+    "solver": ("Solver active", "green"),
 }
 
 
@@ -38,7 +38,7 @@ def packages() -> list[dict]:
 
 def _fmt(value):
     if isinstance(value, datetime):
-        return timezone.localtime(value).strftime("%d/%m/%Y à %H:%M") if timezone.is_aware(value) else value.strftime("%d/%m/%Y à %H:%M")
+        return timezone.localtime(value).strftime("%d/%m/%Y at %H:%M") if timezone.is_aware(value) else value.strftime("%d/%m/%Y at %H:%M")
     return "—" if value in (None, "") else value
 
 
@@ -54,12 +54,12 @@ def _card(key, icon, title, algorithm, module, what, state, fallback, package=No
     return card
 
 
-def _split(versions, empty_label="Non calculé") -> list[dict]:
+def _split(versions, empty_label="Not calculated") -> list[dict]:
     """Répartition « calculé par un modèle / par une règle / pas encore calculé »."""
     ml = sum(n for v, n in versions.items() if is_ml_version(v))
     empty = versions.get("", 0)
     rule = sum(versions.values()) - ml - empty
-    rows = [("Modèle IA", ml, "green"), ("Règle", rule, ""), (empty_label, empty, "")]
+    rows = [("AI model", ml, "green"), ("Rule", rule, ""), (empty_label, empty, "")]
     return [{"label": label, "n": n, "color": color} for label, n, color in rows if n]
 
 
@@ -92,36 +92,36 @@ def failure_card(pkgs, report, user) -> dict:
         ev = m.get("evaluation")
         facts = [
             ("Version", artifact.get("version", "")),
-            ("Entraîné le", artifact.get("trained_at")),
-            ("Exemples d'apprentissage", f"{m.get('samples', 0)} photos mensuelles, dont {m.get('positives', 0)} suivies d'une panne"),
-            ("Test sur des mois jamais vus", f"AUC {ev['auc_model']} (règle simple : {ev['auc_rule']}) sur les {ev['test_months']} "
-                                             f"derniers mois, {ev['test_positives']} pannes ; 0,5 = hasard, 1 = parfait"
-             if ev else "impossible : trop peu de pannes récentes"),
-            ("Variables les plus utiles", ", ".join(f"{k} ({v:.0%})" for k, v in top) or "—"),
+            ("Trained on", artifact.get("trained_at")),
+            ("Training examples", f"{m.get('samples', 0)} monthly snapshots, {m.get('positives', 0)} of them followed by a breakdown"),
+            ("Test on unseen months", f"AUC {ev['auc_model']} (simple rule: {ev['auc_rule']}) over the last {ev['test_months']} "
+                                      f"months, {ev['test_positives']} breakdowns; 0.5 = chance, 1 = perfect"
+             if ev else "not possible: too few recent breakdowns"),
+            ("Most useful variables", ", ".join(f"{k} ({v:.0%})" for k, v in top) or "—"),
         ]
         if state == "demo":
-            note = "Trop peu de pannes enregistrées pour une prédiction fiable : le modèle montre la méthode. Il devient fiable à partir de 30 pannes."
+            note = "Too few recorded breakdowns for a reliable prediction: the model shows the method. It becomes reliable from 30 breakdowns."
     else:
         step = _step(report, "failure")
-        note = step["message"] if step and not step["ok"] else "Pas encore entraîné."
+        note = step["message"] if step and not step["ok"] else "Not trained yet."
 
     equipment = sorted(
         [e for qs in (WaterPipe.objects.select_related("zone__site"), WaterPump.objects.select_related("zone__site"))
          for e in qs.filter(failure_risk_30d__isnull=False).order_by("-failure_risk_30d")[:5]],
         key=lambda e: e.failure_risk_30d, reverse=True)[:5]
-    results = [{"title": e.reference, "sub": f"{'Canalisation' if e.kind == 'pipe' else 'Pompe'} · {e.zone.site.name}",
-                "value": f"{e.failure_risk_30d * 100:.0f} %", "version": e.model_version, "url": e.get_absolute_url(),
+    results = [{"title": e.reference, "sub": f"{'Pipe' if e.kind == 'pipe' else 'Pump'} · {e.zone.site.name}",
+                "value": f"{e.failure_risk_30d * 100:.0f}%", "version": e.model_version, "url": e.get_absolute_url(),
                 "danger": e.failure_risk_30d >= Decimal("0.6")} for e in equipment]
     return _card(
-        "failure", "bi-activity", "Risque de panne à 30 jours", "Random Forest (scikit-learn)", "Réseau & équipements",
-        "Estime, pour chaque canalisation et pompe, le risque d'une panne dans les 30 jours, à partir de son âge, "
-        "de ses pannes et entretiens passés et de sa matière (fonte, acier). Il apprend sur l'historique : "
-        "« une réparation a-t-elle eu lieu dans le mois ? ». Règles de bon sens imposées : plus vieux ou plus de "
-        "pannes ne fait jamais baisser le risque.",
-        state, f"{BASELINE_VERSION} : âge, pannes récentes et statut", package=pkgs["sklearn"],
+        "failure", "bi-activity", "30-day failure risk", "Random Forest (scikit-learn)", "Network & equipment",
+        "Estimates, for each pipe and pump, the risk of a breakdown within 30 days, from its age, its past "
+        "breakdowns and servicing, and its material (cast iron, steel). It learns from the history: "
+        "\"was there a repair in the following month?\". Common-sense rules are enforced: being older or having "
+        "more breakdowns never lowers the risk.",
+        state, f"{BASELINE_VERSION}: age, recent breakdowns and status", package=pkgs["sklearn"],
         facts=facts, note=note, split=_split(_versions([WaterPipe.objects, WaterPump.objects])),
-        results_title="Équipements les plus à risque", results=results,
-        where=[("Fiche de chaque site (colonne « Risque 30 j ») et de chaque équipement (bouton « Recalculer le risque »)",
+        results_title="Equipment most at risk", results=results,
+        where=[("Each site page (\"30-day risk\" column) and each equipment page (\"Recalculate risk\" button)",
                 reverse("infrastructure:site_list"))],
     )
 
@@ -134,34 +134,34 @@ def anomaly_card(pkgs, report, user) -> dict:
     versions = _versions([MeterReading.objects])
     state = "active" if versions.get(MODEL_VERSION) and pkgs["sklearn"]["installed"] else "rule"
     flagged = MeterReading.objects.filter(is_anomaly=True)
-    auto = LeakIncident.objects.filter(trigger_evidence__source="detection_fuites")
+    auto = LeakIncident.objects.filter(trigger_evidence__source="leak_detection")
     latest = {}
     for meter_id, reading_id in MeterReading.objects.order_by("meter_id", "recorded_at", "pk").values_list("meter_id", "pk"):
         latest[meter_id] = reading_id
     alerts = flagged.filter(pk__in=latest.values()).count()
     facts = [
-        ("Relevés analysés", sum(n for v, n in versions.items() if v)),
-        ("Fuites possibles signalées", f"{flagged.count()}, dont {alerts} sur le dernier relevé d'un compteur (alerte en cours)"),
-        ("Incidents ouverts automatiquement", f"{auto.count()} ; jamais de doublon si un incident est déjà en cours sur le compteur"),
-        ("Seuil", f"atypique pour le modèle et au moins +{(LEAK_MIN_RATIO - 1) * 100:.0f} % au-dessus de la consommation "
-                  "attendue (même mois des autres années : l'arrosage de l'été n'est pas une fuite)"),
+        ("Readings analyzed", sum(n for v, n in versions.items() if v)),
+        ("Possible leaks flagged", f"{flagged.count()}, including {alerts} on the latest reading of a meter (current alert)"),
+        ("Incidents opened automatically", f"{auto.count()}; never a duplicate if an incident is already open on the meter"),
+        ("Threshold", f"unusual for the model and at least +{(LEAK_MIN_RATIO - 1) * 100:.0f}% above the expected "
+                       "consumption (same month in other years: summer watering is not a leak)"),
     ]
     note = "" if state == "active" else (
-        f"Le modèle demande scikit-learn et au moins {MIN_SAMPLES} intervalles entre relevés ; en dessous, la règle est utilisée.")
-    results = [{"title": r.meter.serial_number, "sub": f"Relevé du {r.recorded_at:%d/%m/%Y} · {r.meter.zone.site.name}",
+        f"The model needs scikit-learn and at least {MIN_SAMPLES} intervals between readings; below that, the rule is used.")
+    results = [{"title": r.meter.serial_number, "sub": f"Reading of {r.recorded_at:%d/%m/%Y} · {r.meter.zone.site.name}",
                 "value": f"score {r.anomaly_score}", "version": r.model_version,
                 "url": reverse("consumption:meter_detail", args=[r.meter_id]), "danger": True}
                for r in flagged.select_related("meter__zone__site").order_by("-recorded_at")[:5]]
     return _card(
-        "anomaly", "bi-droplet-half", "Détection de fuites", "Isolation Forest (scikit-learn, non supervisé)", "Consommation",
-        "Compare chaque relevé de compteur à l'habitude de ce compteur et signale les hausses inhabituelles. "
-        "Il n'a besoin d'aucun exemple de fuite. Lancé automatiquement à chaque relevé saisi ou importé ; "
-        "si le dernier relevé d'un compteur est signalé, un incident de fuite est ouvert.",
-        state, f"{RULE_VERSION} : consommation > 1,4 × moyenne des relevés précédents", package=pkgs["sklearn"],
-        facts=facts, note=note, split=_split(versions, "Premier relevé (rien à comparer)"),
-        results_title="Dernières fuites possibles", results=results,
-        where=[("Fiche de chaque compteur (encadré « Détection de fuites » et colonne « Analyse »)", reverse("consumption:meter_list")),
-               ("Incidents ouverts automatiquement", reverse("quality_leaks:incident_list") + "?etat=investigation")],
+        "anomaly", "bi-droplet-half", "Leak detection", "Isolation Forest (scikit-learn, unsupervised)", "Consumption",
+        "Compares each meter reading with what this meter normally uses and flags unusual increases. "
+        "It needs no example of a leak. It runs automatically on every reading entered or imported; "
+        "if the latest reading of a meter is flagged, a leak incident is opened.",
+        state, f"{RULE_VERSION}: consumption > 1.4 × average of the previous readings", package=pkgs["sklearn"],
+        facts=facts, note=note, split=_split(versions, "First reading (nothing to compare)"),
+        results_title="Latest possible leaks", results=results,
+        where=[("Each meter page (\"Leak detection\" box and \"Analysis\" column)", reverse("consumption:meter_list")),
+               ("Incidents opened automatically", reverse("quality_leaks:incident_list") + "?status=investigation")],
     )
 
 
@@ -176,26 +176,26 @@ def forecast_card(pkgs, report, user) -> dict:
         m = artifact.get("metrics", {})
         facts = [
             ("Version", artifact.get("version", "")),
-            ("Entraîné le", artifact.get("trained_at")),
-            ("Erreur sur les mois de test", f"{m.get('mae_m3_per_day')} m³/jour (moyenne simple : {m.get('baseline_mae_m3_per_day')}), "
-                                            f"sur {m.get('test_periods')} mois jamais vus"),
+            ("Trained on", artifact.get("trained_at")),
+            ("Error on the test months", f"{m.get('mae_m3_per_day')} m³/day (simple average: {m.get('baseline_mae_m3_per_day')}), "
+                                         f"over {m.get('test_periods')} unseen months"),
         ]
     else:
         step = _step(report, "forecast")
-        note = step["message"] if step and not step["ok"] else "Pas encore entraîné."
-        note += " Il faut en général au moins un an de relevés pour que chaque mois ait été vu."
+        note = step["message"] if step and not step["ok"] else "Not trained yet."
+        note += " It usually needs at least a year of readings, so that every month has been seen."
     meters = WaterMeter.objects.filter(forecast_m3__isnull=False).select_related("zone__site").order_by("-forecast_m3")[:5]
-    results = [{"title": m.serial_number, "sub": f"{m.zone.site.name} · {m.horizon_days} prochains jours",
+    results = [{"title": m.serial_number, "sub": f"{m.zone.site.name} · next {m.horizon_days} days",
                 "value": f"{m.forecast_m3:.0f} m³", "version": m.model_version,
                 "url": reverse("consumption:meter_detail", args=[m.pk]), "danger": False} for m in meters]
     return _card(
-        "forecast", "bi-graph-up-arrow", "Prévision de consommation", "LightGBM (un modèle pour tous les compteurs)", "Consommation",
-        "Prévoit la consommation des prochains jours de chaque compteur en apprenant l'effet des saisons "
-        "(vacances, été) par rapport au niveau habituel du compteur. Activé seulement s'il fait mieux que la moyenne simple.",
-        "active" if active else "rule", "average-daily-1 : moyenne journalière × horizon", package=pkgs["lightgbm"],
+        "forecast", "bi-graph-up-arrow", "Consumption forecast", "LightGBM (one model for all meters)", "Consumption",
+        "Forecasts the consumption of each meter for the coming days by learning the effect of the seasons "
+        "(holidays, summer) relative to the meter's normal level. Switched on only if it beats the simple average.",
+        "active" if active else "rule", "average-daily-1: average daily use × horizon", package=pkgs["lightgbm"],
         facts=facts, note=note, split=_split(_versions([WaterMeter.objects])),
-        results_title="Plus grosses consommations prévues", results=results,
-        where=[("Fiche de chaque compteur (encadré « Prévision 30 jours »)", reverse("consumption:meter_list"))],
+        results_title="Largest forecast consumption", results=results,
+        where=[("Each meter page (\"30-day forecast\" box)", reverse("consumption:meter_list"))],
     )
 
 
@@ -205,22 +205,22 @@ def optimization_card(pkgs, report, user) -> dict:
     runs = OptimizationRun.objects.select_related("site")
     total, with_pulp = runs.count(), runs.filter(solver="PuLP").count()
     installed = pkgs["pulp"]["installed"]
-    results = [{"title": str(r), "sub": f"Budget {r.budget_tnd:.0f} TND · {len(r.recommendations)} projet(s) choisi(s)"
+    results = [{"title": str(r), "sub": f"Budget {r.budget_tnd:.0f} TND · {len(r.recommendations)} project(s) chosen"
                                        + (f" · {r.site.name}" if r.site else ""),
                 "value": f"{r.projected_savings_m3:.0f} m³", "version": r.solver, "url": r.get_absolute_url(), "danger": False}
                for r in runs[:5]]
-    where = [("Projets d'économie", reverse("sustainability:project_list"))]
+    where = [("Savings projects", reverse("sustainability:project_list"))]
     if user.has_perm("sustainability.add_optimizationrun"):
-        where.insert(0, ("Économies & audits › Optimiser le budget", reverse("sustainability:optimize")))
+        where.insert(0, ("Savings & audits › Optimize the budget", reverse("sustainability:optimize")))
     return _card(
-        "optimization", "bi-diagram-3", "Choix des projets sous budget", "PuLP (programmation linéaire en nombres entiers)",
-        "Économies & audits",
-        "Choisit, parmi les projets d'économie d'eau, la combinaison qui économise le plus de m³ sans dépasser le budget. "
-        "La solution est optimale, là où un simple tri « meilleur rapport d'abord » peut se tromper.",
-        "solver" if installed else "rule", "greedy-fallback : meilleur rapport m³/TND d'abord", package=pkgs["pulp"],
-        facts=[("Optimisations lancées", total), ("Résolues par PuLP", with_pulp)],
-        note="" if installed else "PuLP n'est pas installé : le tri glouton est utilisé.",
-        results_title="Dernières optimisations", results=results, where=where,
+        "optimization", "bi-diagram-3", "Choosing projects within budget", "PuLP (integer linear programming)",
+        "Savings & audits",
+        "Chooses, among the water-saving projects, the combination that saves the most m³ without exceeding the budget. "
+        "The solution is optimal, where a simple \"best ratio first\" ranking can get it wrong.",
+        "solver" if installed else "rule", "greedy-fallback: best m³ per TND first", package=pkgs["pulp"],
+        facts=[("Optimizations run", total), ("Solved by PuLP", with_pulp)],
+        note="" if installed else "PuLP is not installed: the greedy ranking is used.",
+        results_title="Latest optimizations", results=results, where=where,
     )
 
 
@@ -228,19 +228,19 @@ def potability_card(pkgs, report, user) -> dict:
     from quality_leaks.models import WaterQualityTest
 
     tests = WaterQualityTest.objects.select_related("zone__site")
-    results = [{"title": f"{t.zone.site.name} · {t.zone.code}", "sub": f"Prélevé le {t.sampled_at:%d/%m/%Y}",
-                "value": "—" if t.potability_probability is None else f"{t.potability_probability * 100:.0f} % des seuils",
+    results = [{"title": f"{t.zone.site.name} · {t.zone.code}", "sub": f"Sampled on {t.sampled_at:%d/%m/%Y}",
+                "value": "—" if t.potability_probability is None else f"{t.potability_probability * 100:.0f}% of thresholds met",
                 "version": t.model_version, "url": reverse("quality_leaks:test_list"),
                 "danger": t.potability_probability is not None and t.potability_probability < 1}
                for t in tests.order_by("-sampled_at")[:5]]
     return _card(
-        "potability", "bi-clipboard2-pulse", "Potabilité de l'eau", "Pas de modèle d'IA : seuils réglementaires", "Qualité & fuites",
-        "Vérifie chaque analyse d'eau par des seuils (pH, turbidité, chlore, conductivité). Aucun jeu d'analyses étiquetées "
-        "n'existe pour entraîner un modèle fiable : une règle transparente est plus sûre ici.",
-        "rule", "rules-v1 : part des seuils respectés", facts=[("Analyses enregistrées", tests.count())],
-        results_title="Dernières analyses", results=results,
-        where=[("Qualité & fuites › Analyses", reverse("quality_leaks:test_list")),
-               ("Règles d'alerte", reverse("quality_leaks:rule_list"))],
+        "potability", "bi-clipboard2-pulse", "Drinking-water quality", "No AI model: regulatory thresholds", "Quality & leaks",
+        "Checks each water test against thresholds (pH, turbidity, chlorine, conductivity). There is no set of labelled "
+        "tests to train a reliable model: a transparent rule is safer here.",
+        "rule", "rules-v1: share of thresholds met", facts=[("Water tests recorded", tests.count())],
+        results_title="Latest water tests", results=results,
+        where=[("Quality & leaks › Water tests", reverse("quality_leaks:test_list")),
+               ("Alert rules", reverse("quality_leaks:rule_list"))],
     )
 
 

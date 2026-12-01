@@ -11,7 +11,7 @@ from .forms import AlertRuleForm, LeakIncidentForm, WaterQualityTestForm
 from .models import AlertRule, LeakIncident, WaterQualityTest
 from .services import open_quality_incident
 
-MODULE = {"module_label": "Qualité & fuites", "module_url": reverse_lazy("quality_leaks:dashboard")}
+MODULE = {"module_label": "Quality & leaks", "module_url": reverse_lazy("quality_leaks:dashboard")}
 
 
 class FormPageMixin(PermissionRequiredMixin):
@@ -42,13 +42,13 @@ class IncidentListView(LoginRequiredMixin, ListView):
 
     def get_queryset(self):
         qs = LeakIncident.objects.select_related("rule", "technician", "suspected_pipe", "suspected_pump", "trigger_test__zone")
-        state = self.request.GET.get("etat")
+        state = self.request.GET.get("status")
         if state in ("investigation", "resolved"):
             qs = qs.filter(status=state)
         return qs
 
     def get_context_data(self, **kwargs):
-        return super().get_context_data(state=self.request.GET.get("etat", ""), **kwargs)
+        return super().get_context_data(state=self.request.GET.get("status", ""), **kwargs)
 
 
 class IncidentDetailView(LoginRequiredMixin, DetailView):
@@ -63,10 +63,10 @@ class IncidentDetailView(LoginRequiredMixin, DetailView):
 def incident_resolve(request, pk):
     incident = get_object_or_404(LeakIncident, pk=pk)
     if incident.status == "resolved":
-        messages.info(request, f"L'incident {incident.reference} était déjà résolu.")
+        messages.info(request, f"Incident {incident.reference} was already resolved.")
     else:
         incident.resolve()
-        messages.success(request, f"L'incident {incident.reference} est résolu.")
+        messages.success(request, f"Incident {incident.reference} is resolved.")
     return redirect("quality_leaks:incident_detail", pk=pk)
 
 
@@ -90,7 +90,7 @@ class QualityTestCreateView(FormPageMixin, CreateView):
     model = WaterQualityTest
     form_class = WaterQualityTestForm
     template_name = "quality_leaks/form.html"
-    page_title = "Nouvelle analyse d'eau"
+    page_title = "New water test"
     success_url = cancel_url = reverse_lazy("quality_leaks:test_list")
 
     def form_valid(self, form):
@@ -101,15 +101,15 @@ class QualityTestCreateView(FormPageMixin, CreateView):
         incident = open_quality_incident(test, matched)
         if incident:
             messages.error(self.request, format_html(
-                "Règle critique enfreinte : l'incident <a href='{}'>{}</a> a été ouvert.",
+                "Critical rule broken: incident <a href='{}'>{}</a> was opened.",
                 incident.get_absolute_url(), incident.reference))
         elif matched:
             messages.warning(self.request, format_html(
-                "Analyse enregistrée, mais {} règle(s) d'alerte enfreinte(s) : {}. <a href='{}'>Ouvrir un incident</a>",
+                "Test saved, but {} alert rule(s) broken: {}. <a href='{}'>Open an incident</a>",
                 len(matched), ", ".join(r.name for r in matched),
                 reverse("quality_leaks:incident_create") + f"?trigger_test={test.pk}"))
         else:
-            messages.success(self.request, "Analyse enregistrée : aucune règle d'alerte enfreinte.")
+            messages.success(self.request, "Test saved: no alert rule broken.")
         return response
 
 
@@ -118,7 +118,7 @@ class IncidentCreateView(FormPageMixin, CreateView):
     model = LeakIncident
     form_class = LeakIncidentForm
     template_name = "quality_leaks/form.html"
-    page_title = "Nouvel incident"
+    page_title = "New incident"
     cancel_url = reverse_lazy("quality_leaks:incident_list")
 
     def get_initial(self):
@@ -131,7 +131,7 @@ class IncidentCreateView(FormPageMixin, CreateView):
 
     def form_valid(self, form):
         response = super().form_valid(form)
-        messages.success(self.request, f"Incident {self.object.reference} ouvert.")
+        messages.success(self.request, f"Incident {self.object.reference} opened.")
         return response
 
     def get_success_url(self):
@@ -145,13 +145,13 @@ class IncidentUpdateView(FormPageMixin, UpdateView):
     template_name = "quality_leaks/form.html"
 
     def get_context_data(self, **kwargs):
-        self.page_title = f"Modifier l'incident {self.object.reference}"
+        self.page_title = f"Edit incident {self.object.reference}"
         self.cancel_url = self.object.get_absolute_url()
         return super().get_context_data(**kwargs)
 
     def form_valid(self, form):
         response = super().form_valid(form)
-        messages.success(self.request, "Incident mis à jour.")
+        messages.success(self.request, "Incident updated.")
         return response
 
     def get_success_url(self):
@@ -163,7 +163,7 @@ class RuleCreateView(FormPageMixin, CreateView):
     model = AlertRule
     form_class = AlertRuleForm
     template_name = "quality_leaks/form.html"
-    page_title = "Nouvelle règle d'alerte"
+    page_title = "New alert rule"
     success_url = cancel_url = reverse_lazy("quality_leaks:rule_list")
 
 
@@ -175,7 +175,7 @@ class RuleUpdateView(FormPageMixin, UpdateView):
     success_url = cancel_url = reverse_lazy("quality_leaks:rule_list")
 
     def get_context_data(self, **kwargs):
-        self.page_title = f"Modifier la règle « {self.object.name} »"
+        self.page_title = f"Edit rule “{self.object.name}”"
         return super().get_context_data(**kwargs)
 
 

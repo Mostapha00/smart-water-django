@@ -1,9 +1,9 @@
 /*
- * Tableau de bord IA : graphiques Chart.js à partir de #ml-dashboard-data (json_script).
+ * AI dashboard: Chart.js charts built from #ml-dashboard-data (json_script).
  *
- * Couleurs : palette validée (validateur dataviz) — bleu / orange / vert d'eau pour les séries, gris pour
- * la règle simple de référence, rouge « critique » réservé aux fuites possibles (toujours avec un triangle
- * et un libellé). Chaque graphique a sa vue tableau ; sans Chart.js (hors ligne), les tableaux s'affichent.
+ * Colors: validated palette (dataviz validator). Blue / orange / aqua for the series, grey for the simple
+ * reference rule, and a "critical" red kept for possible leaks (always with a triangle and a label). Each chart
+ * has a table view; without Chart.js (offline), the tables are shown instead.
  */
 (function () {
   "use strict";
@@ -18,35 +18,35 @@
     ink: "#0f1e33", muted: "#5d6b80", grid: "#e9eef4", axis: "#c2cbd6", surface: "#ffffff",
     wash: "rgba(37, 125, 224, 0.10)",
   };
-  const fmt0 = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format;
-  const fmt1 = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format;
-  const fmt2 = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 }).format;
-  const PCT = " %";
+  const fmt0 = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format;
+  const fmt1 = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format;
+  const fmt2 = new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 }).format;
+  const PCT = "%";
 
-  // Vue tableau de chaque graphique.
+  // Table view of each chart.
   document.querySelectorAll("[data-viz-toggle]").forEach((button) => {
     button.addEventListener("click", () => {
       const table = button.closest(".aq-viz").querySelector(".aq-viz-table");
       const open = table.hidden;
       table.hidden = !open;
       button.setAttribute("aria-expanded", String(open));
-      button.textContent = open ? "Masquer le tableau" : "Voir le tableau";
+      button.textContent = open ? "Hide the table" : "See the table";
     });
   });
-  // Boutons « Vérifier » et « Entraîner » : quelques secondes de calcul, on l'indique.
+  // "Check" and "Train" buttons take a few seconds: show it.
   document.querySelectorAll("form[data-aq-busy]").forEach((form) => {
     form.addEventListener("submit", () => {
       document.querySelectorAll("form[data-aq-busy] button").forEach((b) => { b.disabled = true; });
-      form.querySelector("button").innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Calcul en cours…';
+      form.querySelector("button").innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Working…';
     });
   });
-  // Changer de compteur recharge la page sur la section consommation.
+  // Choosing another meter reloads the page on the consumption section.
   document.querySelectorAll("select[data-autosubmit]").forEach((select) => {
     select.addEventListener("change", () => select.form.submit());
   });
 
   if (typeof Chart === "undefined") {
-    // Bibliothèque de graphiques indisponible (pas d'accès à Internet) : les tableaux prennent le relais.
+    // Chart library unavailable (no Internet access): the tables take over.
     document.querySelectorAll(".aq-viz").forEach((card) => {
       const table = card.querySelector(".aq-viz-table");
       const canvas = card.querySelector(".aq-viz-canvas");
@@ -78,9 +78,9 @@
     footerColor: C.muted, footerFont: { weight: "500" }, usePointStyle: true, boxPadding: 6, caretSize: 0,
   });
 
-  // --- Petits greffons maison (évitent une dépendance de plus) ---------------------------------------------
+  // --- Small home-made plugins (one dependency less) --------------------------------------------------------
 
-  // Ligne verticale qui suit le pointeur (graphiques en courbes).
+  // Vertical line that follows the pointer (line charts).
   const crosshair = {
     id: "aqCrosshair",
     afterDatasetsDraw(chart) {
@@ -114,7 +114,7 @@
     ctx.restore();
   }
 
-  // Étiquettes directes, peu nombreuses : options.plugins.aqLabels.items = [{datasetIndex, index, text, position}].
+  // A few direct labels: options.plugins.aqLabels.items = [{datasetIndex, index, text, position}].
   const directLabels = {
     id: "aqLabels",
     afterDatasetsDraw(chart, args, options) {
@@ -129,7 +129,7 @@
     },
   };
 
-  // Repères horizontaux (seuils) : options.plugins.aqGuides.lines = [{y, text}].
+  // Horizontal markers (thresholds): options.plugins.aqGuides.lines = [{y, text}].
   const guides = {
     id: "aqGuides",
     beforeDatasetsDraw(chart, args, options) {
@@ -147,7 +147,7 @@
         ctx.stroke();
         ctx.font = `500 11px ${Chart.defaults.font.family}`;
         ctx.fillStyle = C.muted;
-        ctx.textAlign = "left";  // à gauche : la zone des équipements récents, sans points
+        ctx.textAlign = "left";  // on the left: the area of recent equipment, with no dots
         ctx.textBaseline = "bottom";
         ctx.fillText(line.text, left + 6, y - 3);
         ctx.restore();
@@ -155,7 +155,7 @@
     },
   };
 
-  // Valeur au bout de chaque barre horizontale : options.plugins.aqBarValues.format(v).
+  // Value at the end of each horizontal bar: options.plugins.aqBarValues.format(v).
   const barValues = {
     id: "aqBarValues",
     afterDatasetsDraw(chart, args, options) {
@@ -168,7 +168,7 @@
 
   const axisTitle = (text) => ({ display: true, text, color: C.muted, font: { weight: "500" } });
 
-  // Libellé long sur plusieurs lignes quand le graphique est étroit (téléphone).
+  // Long label on several lines when the chart is narrow (phone).
   function wrap(label, max) {
     const lines = [];
     let line = "";
@@ -180,18 +180,20 @@
   }
   const xTicks = { autoSkip: true, autoSkipPadding: 18, maxRotation: 0 };
 
-  // Les graphiques sont construits une fois la police Inter chargée : sinon les libellés sont mesurés avec la
-  // police de secours, plus étroite, et leur première lettre est coupée.
+  // Charts are built once the Inter font has loaded: otherwise labels are measured with the narrower fallback
+  // font and their first letter gets clipped.
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(buildCharts);
 
   function buildCharts() {
-  // --- Risque de panne : âge × risque, par type d'équipement ----------------------------------------------
+  // --- Failure risk: age × risk, by equipment type ----------------------------------------------------------
   const riskCanvas = document.getElementById("chart-risk");
   if (riskCanvas && D.risk) {
-    const colors = { metal: C.blue, plastic: C.orange, pump: C.aqua };  // la couleur suit le type, pas son rang
+    const colors = { metal: C.blue, plastic: C.orange, pump: C.aqua };  // the color follows the type, not its rank
     const series = D.risk.series.filter((s) => s.points.length);
     const items = [];
-    series.forEach((s, di) => s.points.forEach((p, pi) => { if (p.label) items.push({ datasetIndex: di, index: pi, text: p.ref }); }));
+    series.forEach((s, di) => s.points.forEach((p, pi) => { if (p.label) items.push({ datasetIndex: di, index: pi, text: p.ref, y: p.y }); }));
+    // The two most at-risk dots are often close together: the higher label goes above its dot, the other to its left.
+    items.sort((a, b) => b.y - a.y).forEach((item, i) => { item.position = i === 0 && items.length > 1 ? "above-left" : "left"; });
     const maxAge = Math.max(10, ...series.flatMap((s) => s.points.map((p) => p.x)));
     new Chart(riskCanvas, {
       type: "scatter",
@@ -205,17 +207,17 @@
         layout: { padding: { top: 4, right: 8 } },
         interaction: { mode: "nearest", intersect: false },
         scales: {
-          x: { min: 0, suggestedMax: Math.ceil((maxAge + 2) / 5) * 5, title: axisTitle("Âge (années)"), ticks: { stepSize: 5 } },
-          y: { min: 0, max: 100, title: axisTitle("Risque de panne à 30 jours"), ticks: { stepSize: 20, callback: (v) => v + PCT } },
+          x: { min: 0, suggestedMax: Math.ceil((maxAge + 2) / 5) * 5, title: axisTitle("Age (years)"), ticks: { stepSize: 5 } },
+          y: { min: 0, max: 100, title: axisTitle("30-day failure risk"), ticks: { stepSize: 20, callback: (v) => v + PCT } },
         },
         plugins: {
-          aqGuides: { lines: [{ y: 60, text: "risque élevé (60" + PCT + ")" }, { y: 30, text: "moyen (30" + PCT + ")" }] },
+          aqGuides: { lines: [{ y: 60, text: "high risk (60" + PCT + ")" }, { y: 30, text: "medium (30" + PCT + ")" }] },
           aqLabels: { items },
           tooltip: {
             callbacks: {
               title: (items) => items[0].raw.ref,
-              label: (item) => `${fmt0(item.raw.y)}${PCT} de risque`,
-              afterLabel: (item) => `${fmt1(item.raw.x)} ans · ${item.raw.material} · ${item.raw.site}`,
+              label: (item) => `${fmt0(item.raw.y)}${PCT} risk`,
+              afterLabel: (item) => `${fmt1(item.raw.x)} yrs · ${item.raw.material} · ${item.raw.site}`,
             },
           },
         },
@@ -224,7 +226,7 @@
     });
   }
 
-  // --- Importance des variables du Random Forest ----------------------------------------------------------
+  // --- Random Forest variable importance --------------------------------------------------------------------
   const importanceCanvas = document.getElementById("chart-importance");
   if (importanceCanvas && D.risk && D.risk.importance.length) {
     const rows = D.risk.importance;
@@ -257,7 +259,7 @@
           tooltip: {
             callbacks: {
               title: (items) => rows[items[0].dataIndex].detail,
-              label: (item) => `${fmt1(item.raw)}${PCT} des décisions du modèle`,
+              label: (item) => `${fmt1(item.raw)}${PCT} of the model's decisions`,
             },
           },
         },
@@ -266,25 +268,25 @@
     });
   }
 
-  // --- Consommation mesurée / attendue et fuites possibles -------------------------------------------------
+  // --- Measured / expected consumption and possible leaks ---------------------------------------------------
   const leaksCanvas = document.getElementById("chart-leaks");
   if (leaksCanvas && D.meter) {
     const P = D.meter.periods;
     const flagged = P.some((p) => p.flag);
     const datasets = [
-      { label: "Consommation mesurée", data: P.map((p) => p.rate), borderColor: C.blue, backgroundColor: C.blue,
+      { label: "Measured consumption", data: P.map((p) => p.rate), borderColor: C.blue, backgroundColor: C.blue,
         borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, pointStyle: "line" },
-      { label: "Consommation attendue", data: P.map((p) => p.expected), borderColor: C.rule,
+      { label: "Expected consumption", data: P.map((p) => p.expected), borderColor: C.rule,
         backgroundColor: C.rule, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, pointStyle: "line" },
     ];
     if (flagged) {
-      datasets.push({ label: "Fuite possible", data: P.map((p) => (p.flag ? p.rate : null)), showLine: false,
+      datasets.push({ label: "Possible leak", data: P.map((p) => (p.flag ? p.rate : null)), showLine: false,
                       pointStyle: "triangle", pointRadius: 8, pointHoverRadius: 9, backgroundColor: C.critical,
                       borderColor: C.surface, borderWidth: 2 });
     }
     const items = [];
     P.forEach((p, i) => {
-      if (p.flag) items.push({ datasetIndex: 2, index: i, position: "above-left", text: `Fuite possible : +${p.gap}${PCT}` });
+      if (p.flag) items.push({ datasetIndex: 2, index: i, position: "above-left", text: `Possible leak: +${p.gap}${PCT}` });
     });
     new Chart(leaksCanvas, {
       type: "line",
@@ -295,20 +297,20 @@
         elements: { line: { borderJoinStyle: "round", borderCapStyle: "round", tension: 0 } },
         scales: {
           x: { grid: { display: false }, ticks: { ...xTicks, maxTicksLimit: 9 } },
-          // 20 % de marge au-dessus du plus haut point : l'étiquette de la fuite reste dans le graphique.
+          // 20% headroom above the highest point: the leak label stays inside the chart.
           y: { min: 0, suggestedMax: Math.max(...P.map((p) => Math.max(p.rate, p.expected))) * 1.2,
-               title: axisTitle("m³ par jour"), ticks: { callback: (v) => fmt0(v) } },
+               title: axisTitle("m³ per day"), ticks: { callback: (v) => fmt0(v) } },
         },
         plugins: {
           aqLabels: { items },
           tooltip: {
             filter: (item) => item.raw !== null,
             callbacks: {
-              title: (items) => `${P[items[0].dataIndex].label} · relevé du ${P[items[0].dataIndex].date}`,
+              title: (items) => `${P[items[0].dataIndex].label} · reading on ${P[items[0].dataIndex].date}`,
               label: (item) => {
                 const p = P[item.dataIndex];
-                if (item.datasetIndex === 2) return `Fuite possible (+${p.gap}${PCT}, score ${fmt2(p.score)})`;
-                return `${fmt1(item.raw)} m³/j  ${item.datasetIndex === 0 ? "mesurés" : "attendus"}`;
+                if (item.datasetIndex === 2) return `Possible leak (+${p.gap}${PCT}, score ${fmt2(p.score)})`;
+                return `${fmt1(item.raw)} m³/day  ${item.datasetIndex === 0 ? "measured" : "expected"}`;
               },
             },
           },
@@ -318,7 +320,7 @@
     });
   }
 
-  // --- Prévision LightGBM : mois de test (jamais vus) et 30 prochains jours --------------------------------
+  // --- LightGBM forecast: test months (never seen) and the next 30 days -------------------------------------
   const forecastCanvas = document.getElementById("chart-forecast");
   if (forecastCanvas && D.meter) {
     const F = D.meter.forecast;
@@ -328,24 +330,24 @@
     const rule = new Array(n).fill(null);
     F.tests.forEach((t) => { const i = at(t.label); if (i >= 0) { model[i] = t.model; rule[i] = t.rule; } });
     const datasets = [
-      { key: "measured", label: "Mesurée", data: F.measured.concat(F.next ? [null] : []), borderColor: C.blue,
+      { key: "measured", label: "Measured", data: F.measured.concat(F.next ? [null] : []), borderColor: C.blue,
         backgroundColor: C.blue, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, pointStyle: "line" },
     ];
     if (F.tests.length) {
       datasets.push(
-        { key: "model", label: "LightGBM sur les mois de test", data: model, borderColor: C.orange, backgroundColor: C.orange,
+        { key: "model", label: "LightGBM on the test months", data: model, borderColor: C.orange, backgroundColor: C.orange,
           borderWidth: 2, pointRadius: 5, pointHoverRadius: 6, pointBorderColor: C.surface, pointBorderWidth: 2 },
-        { key: "rule", label: "Moyenne simple sur les mêmes mois", data: rule, borderColor: C.rule, backgroundColor: C.rule,
+        { key: "rule", label: "Simple average on the same months", data: rule, borderColor: C.rule, backgroundColor: C.rule,
           borderWidth: 2, pointRadius: 5, pointHoverRadius: 6, pointStyle: "rectRot", pointBorderColor: C.surface, pointBorderWidth: 2 },
       );
     }
-    if (F.next) {  // le volume prévu est écrit dans le sous-titre : pas d'étiquette sur la courbe
+    if (F.next) {  // the forecast volume is written in the subtitle: no label on the line
       const last = F.measured.length - 1;
       const next = new Array(n).fill(null);
       next[last] = F.measured[last];
       next[n - 1] = F.next.rate;
       const color = F.next.ml ? C.orange : C.rule;
-      datasets.push({ key: "next", label: F.next.ml ? "Prévision LightGBM (30 prochains jours)" : "Prévision par la moyenne (30 prochains jours)",
+      datasets.push({ key: "next", label: F.next.ml ? "LightGBM forecast (next 30 days)" : "Average forecast (next 30 days)",
                       data: next, borderColor: color, backgroundColor: color, borderWidth: 2, borderDash: [6, 4],
                       pointRadius: (ctx) => (ctx.dataIndex === n - 1 ? 5 : 0), pointHoverRadius: 6,
                       pointBorderColor: C.surface, pointBorderWidth: 2 });
@@ -359,12 +361,12 @@
         elements: { line: { borderJoinStyle: "round", borderCapStyle: "round", tension: 0 } },
         scales: {
           x: { grid: { display: false }, ticks: { ...xTicks, maxTicksLimit: 7 } },
-          y: { min: 0, title: axisTitle("m³ par jour"), ticks: { callback: (v) => fmt0(v) } },
+          y: { min: 0, title: axisTitle("m³ per day"), ticks: { callback: (v) => fmt0(v) } },
         },
         plugins: {
           tooltip: {
             filter: (item) => item.raw !== null && !(item.dataset.key === "next" && item.dataIndex !== n - 1),
-            callbacks: { label: (item) => `${fmt1(item.raw)} m³/j  ${item.dataset.label.toLowerCase()}` },
+            callbacks: { label: (item) => `${fmt1(item.raw)} m³/day  ${item.dataset.label.toLowerCase()}` },
           },
         },
       },
@@ -372,7 +374,7 @@
     });
   }
 
-  // --- Erreur par compteur : LightGBM contre la moyenne simple --------------------------------------------
+  // --- Error by meter: LightGBM vs the simple average -------------------------------------------------------
   const errorsCanvas = document.getElementById("chart-errors");
   if (errorsCanvas && D.errors && D.errors.length) {
     const E = D.errors;
@@ -384,42 +386,42 @@
         labels: E.map((r) => r.meter),
         datasets: [
           { label: "LightGBM", data: E.map((r) => r.model), backgroundColor: C.orange, pointStyle: "rect", ...bar },
-          { label: "Moyenne simple", data: E.map((r) => r.rule), backgroundColor: C.rule, pointStyle: "rect", ...bar },
+          { label: "Simple average", data: E.map((r) => r.rule), backgroundColor: C.rule, pointStyle: "rect", ...bar },
         ],
       },
       options: {
         indexAxis: "y",
         interaction: { mode: "index", axis: "y", intersect: false },
         scales: {
-          x: { min: 0, title: axisTitle("Erreur moyenne sur les mois de test"), ticks: { callback: (v) => v + PCT } },
+          x: { min: 0, title: axisTitle("Mean error on the test months"), ticks: { callback: (v) => v + PCT } },
           y: { grid: { display: false }, ticks: { color: C.ink } },
         },
         plugins: {
-          tooltip: { callbacks: { label: (item) => `${fmt1(item.raw)}${PCT} d'erreur  ${item.dataset.label}` } },
+          tooltip: { callbacks: { label: (item) => `${fmt1(item.raw)}${PCT} error  ${item.dataset.label}` } },
         },
       },
     });
   }
 
-  // --- PuLP contre tri simple, selon le budget ---------------------------------------------------------------
+  // --- PuLP vs simple ranking, by budget ----------------------------------------------------------------------
   const optimizationCanvas = document.getElementById("chart-optimization");
   if (optimizationCanvas && D.optimization && D.optimization.length) {
     const O = D.optimization;
     const pulp = O.every((p) => p.solver === "PuLP");
     const datasets = [];
     if (pulp) {
-      datasets.push({ label: "PuLP : la meilleure combinaison", data: O.map((p) => p.best), borderColor: C.blue, backgroundColor: C.blue,
+      datasets.push({ label: "PuLP: the best combination", data: O.map((p) => p.best), borderColor: C.blue, backgroundColor: C.blue,
                       borderWidth: 2, pointRadius: 4, pointHoverRadius: 5, pointBorderColor: C.surface, pointBorderWidth: 2,
                       fill: { target: 1, above: C.wash, below: "rgba(0, 0, 0, 0)" } });
     }
-    datasets.push({ label: "Tri simple : meilleur rapport m³/TND d'abord", data: O.map((p) => p.greedy), borderColor: C.rule,
+    datasets.push({ label: "Simple ranking: best m³/TND ratio first", data: O.map((p) => p.greedy), borderColor: C.rule,
                     backgroundColor: C.rule, borderWidth: 2, pointRadius: 4, pointHoverRadius: 5, pointStyle: "rectRot",
                     pointBorderColor: C.surface, pointBorderWidth: 2 });
     const items = [];
     if (pulp) {
       let best = 0;
       O.forEach((p, i) => { if (p.gain > O[best].gain) best = i; });
-      if (O[best].gain > 0) items.push({ datasetIndex: 0, index: best, position: "above-left", text: `+${fmt0(O[best].gain)} m³/an` });
+      if (O[best].gain > 0) items.push({ datasetIndex: 0, index: best, position: "above-left", text: `+${fmt0(O[best].gain)} m³/yr` });
     }
     new Chart(optimizationCanvas, {
       type: "line",
@@ -430,17 +432,17 @@
         elements: { line: { borderJoinStyle: "round", borderCapStyle: "round", tension: 0 } },
         scales: {
           x: { grid: { display: false }, title: axisTitle("Budget (TND)"), ticks: xTicks },
-          y: { min: 0, title: axisTitle("Eau économisée (m³/an)"), ticks: { callback: (v) => fmt0(v) } },
+          y: { min: 0, title: axisTitle("Water saved (m³/yr)"), ticks: { callback: (v) => fmt0(v) } },
         },
         plugins: {
           aqLabels: { items },
           tooltip: {
             callbacks: {
               title: (items) => `Budget ${fmt0(O[items[0].dataIndex].budget)} TND`,
-              label: (item) => `${fmt0(item.raw)} m³/an  ${pulp && item.datasetIndex === 0 ? "PuLP" : "tri simple"}`,
+              label: (item) => `${fmt0(item.raw)} m³/yr  ${pulp && item.datasetIndex === 0 ? "PuLP" : "simple ranking"}`,
               footer: (items) => {
                 const p = O[items[0].dataIndex];
-                return pulp ? (p.gain > 0 ? `Gain de PuLP : +${fmt0(p.gain)} m³/an` : "Même résultat") : "";
+                return pulp ? (p.gain > 0 ? `PuLP gain: +${fmt0(p.gain)} m³/yr` : "Same result") : "";
               },
             },
           },
@@ -449,5 +451,5 @@
       plugins: [crosshair, directLabels],
     });
   }
-  }  // fin de buildCharts
+  }  // end of buildCharts
 })();

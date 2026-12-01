@@ -109,21 +109,21 @@ def train_failure_model(now=None) -> dict:
     try:
         import sklearn  # noqa: F401
     except ImportError as exc:
-        raise ValidationError("Installez requirements-ml.txt pour entraîner le Random Forest.") from exc
+        raise ValidationError("Install requirements-ml.txt to train the Random Forest.") from exc
 
     X, y, period = _dataset(now)
     positives, negatives = sum(y), len(y) - sum(y)
     if positives < MIN_PER_CLASS or negatives < MIN_PER_CLASS:
         raise ValidationError(
-            f"Pas assez d'historique : {positives} panne(s) et {negatives} période(s) sans panne "
-            f"(au moins {MIN_PER_CLASS} de chaque). Enregistrez des interventions correctives."
+            f"Not enough history: {positives} breakdown(s) and {negatives} period(s) without one "
+            f"(at least {MIN_PER_CLASS} of each are needed). Record corrective work orders."
         )
     evaluation = evaluate(X, y, period)
     if evaluation and evaluation["auc_model"] < evaluation["auc_rule"] - AUC_TOLERANCE:
         Path(model_path() or artifact_path(ARTIFACT)).unlink(missing_ok=True)  # un ancien modèle ne doit pas rester actif
         raise ValidationError(
-            f"Le Random Forest fait nettement moins bien que la règle simple sur les {TEST_MONTHS} derniers mois "
-            f"(AUC {evaluation['auc_model']} contre {evaluation['auc_rule']}) : modèle non activé."
+            f"The Random Forest does clearly worse than the simple rule over the last {TEST_MONTHS} months "
+            f"(AUC {evaluation['auc_model']} against {evaluation['auc_rule']}): model not activated."
         )
     model = _new_model().fit(X, y)
     trained_at = timezone.now()

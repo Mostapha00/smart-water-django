@@ -10,9 +10,9 @@ class SignUpForm(UserCreationForm):
     (Administration › Utilisateurs ou Groupes). Sinon, n'importe qui pourrait modifier les données.
     """
 
-    first_name = forms.CharField(label="Prénom", max_length=150)
-    last_name = forms.CharField(label="Nom", max_length=150)
-    email = forms.EmailField(label="E-mail")
+    first_name = forms.CharField(label="First name", max_length=150)
+    last_name = forms.CharField(label="Last name", max_length=150)
+    email = forms.EmailField(label="Email")
 
     class Meta(UserCreationForm.Meta):
         model = User
@@ -24,10 +24,10 @@ class SignUpForm(UserCreationForm):
                         "email": "email", "password1": "new-password", "password2": "new-password"}
         for name, field in self.fields.items():
             field.widget.attrs.update({"class": "form-control", "autocomplete": autocomplete.get(name, "off")})
-        self.fields["username"].help_text = "Lettres, chiffres et @ . + - _ uniquement."
+        self.fields["username"].help_text = "Letters, digits and @ . + - _ only."
 
     def clean_email(self):
         email = User.objects.normalize_email(self.cleaned_data["email"]).lower()
         if User.objects.filter(email__iexact=email).exists():
-            raise forms.ValidationError("Un compte utilise déjà cette adresse e-mail.")
+            raise forms.ValidationError("An account already uses this email address.")
         return email

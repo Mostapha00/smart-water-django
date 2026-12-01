@@ -28,12 +28,12 @@ def _is_demo(version):
 @register.simple_tag
 def ml_badge(version):
     if not version:
-        return format_html('<span class="badge text-bg-light border" title="Pas encore calculé">non calculé</span>')
+        return format_html('<span class="badge text-bg-light border" title="Not calculated yet">not calculated</span>')
     if is_ml_version(version):
         if _is_demo(version):
             return format_html(
-                '<span class="badge text-bg-warning" title="Modèle entraîné sur trop peu de pannes enregistrées : '
-                'démonstration de la méthode, prédiction non fiable. ({})">Modèle IA · démo</span>', version)
-        return format_html('<span class="badge text-bg-success" title="Résultat d\'un modèle d\'IA entraîné ou d\'un solveur ({})">'
-                           'Modèle IA</span>', version)
-    return format_html('<span class="badge text-bg-secondary" title="Règle simple, pas un modèle d\'IA ({})">Règle</span>', version)
+                '<span class="badge text-bg-warning" title="Model trained on too few recorded breakdowns: '
+                'it demonstrates the method, the prediction is not reliable. ({})">AI model · demo</span>', version)
+        return format_html('<span class="badge text-bg-success" title="Result of a trained AI model or of a solver ({})">'
+                           'AI model</span>', version)
+    return format_html('<span class="badge text-bg-secondary" title="Simple rule, not an AI model ({})">Rule</span>', version)

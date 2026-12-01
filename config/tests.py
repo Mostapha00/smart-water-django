@@ -1,4 +1,4 @@
-"""Accueil et menu : les quatre modules du guide, une seule entrée pour l'IA, le scénario en quatre étapes."""
+"""Home page and menu: the four modules of the guide, a single entry for AI, the four-step scenario."""
 from django.contrib.auth.models import User
 from django.core.management import call_command
 from django.test import TestCase
@@ -22,11 +22,11 @@ class HomeAndMenuTests(TestCase):
         call_command("seed_tekup", verbosity=0)
         self.client.force_login(self.reader)
         response = self.client.get(reverse("home"))
-        for text in ("1 · Enregistrer", "2 · Enquêter", "3 · Réparer", "4 · Mesurer",
-                     "Réseau &amp; équipements", "Consommation &amp; factures", "Qualité &amp; fuites", "Économies &amp; audits"):
+        for text in ("1 · Record", "2 · Investigate", "3 · Repair", "4 · Measure",
+                     "Network &amp; equipment", "Consumption &amp; billing", "Quality &amp; leaks", "Savings &amp; audits"):
             self.assertContains(response, text)
         self.assertEqual((response.context["sites"], response.context["equipment"], response.context["meters"]), (2, 26, 13))
-        self.assertContains(response, "2 incidents en cours")
+        self.assertContains(response, "2 open incidents")
         for url in ("consumption:meter_list", "quality_leaks:incident_list", "infrastructure:work_list", "sustainability:dashboard",
                     "infrastructure:ml_dashboard"):
             self.assertContains(response, reverse(url))
@@ -35,11 +35,11 @@ class HomeAndMenuTests(TestCase):
         self.client.force_login(self.reader)
         html = self.client.get(reverse("home")).content.decode()
         menu = html[html.index('<nav class="aq-nav">'):html.index("</nav>")]
-        for number, label in enumerate(("Réseau &amp; équipements", "Consommation", "Qualité &amp; fuites", "Économies &amp; audits"), start=1):
+        for number, label in enumerate(("Network &amp; equipment", "Consumption", "Quality &amp; leaks", "Savings &amp; audits"), start=1):
             self.assertIn(f'<span class="aq-nav-num">{number}</span>{label}</a>', menu)
         link = 'href="{}"'.format
         self.assertEqual(menu.count(link(reverse("infrastructure:ml_dashboard"))), 1)
-        self.assertNotIn(link(reverse("infrastructure:ml_overview")), menu)  # le détail des modèles est dans la page IA
+        self.assertNotIn(link(reverse("infrastructure:ml_overview")), menu)  # the model details are on the AI page
         self.assertNotIn(link(reverse("infrastructure:overview")), menu)
         self.client.force_login(self.staff)
         html = self.client.get(reverse("home")).content.decode()

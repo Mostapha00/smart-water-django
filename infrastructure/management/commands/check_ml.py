@@ -12,11 +12,11 @@ from django.core.management.base import BaseCommand, CommandError
 from infrastructure.services import ml_checks
 
 MARKS = {"ok": "+", "fail": "x", "warn": "!", "info": "-"}
-LABELS = {"pass": "OK", "fail": "ÉCHEC", "skip": "IGNORÉ"}
+LABELS = {"pass": "OK", "fail": "FAILED", "skip": "SKIPPED"}
 
 
 class Command(BaseCommand):
-    help = "Vérifie chaque modèle d'IA sur des cas contrôlés (sans rien modifier)."
+    help = "Checks every AI model on controlled cases (without changing anything)."
 
     def handle(self, *args, **opts):
         report = ml_checks.run()
@@ -26,7 +26,7 @@ class Command(BaseCommand):
             for level, text in check["lines"]:
                 line = f"   {MARKS.get(level, '-')} {text}"
                 self.stdout.write(self.style.ERROR(line) if level == "fail" else self.style.WARNING(line) if level == "warn" else line)
-        summary = f"{report['passed']} OK, {report['failed']} en échec, {report['skipped']} ignoré(s) (paquet absent)."
+        summary = f"{report['passed']} passed, {report['failed']} failed, {report['skipped']} skipped (package missing)."
         if report["failed"]:
             raise CommandError(summary)
         self.stdout.write(self.style.SUCCESS(summary))

@@ -20,14 +20,14 @@ class UserProfile(models.Model):
         null=True,
         blank=True,
         related_name="%(class)s_profile",
-        verbose_name="compte de connexion",
+        verbose_name="login account",
     )
-    name = models.CharField("nom", max_length=100)
-    first_name = models.CharField("prénom", max_length=100)
-    email = models.EmailField("e-mail", unique=True)
-    phone = models.CharField("téléphone", max_length=20, blank=True)
-    active = models.BooleanField("actif", default=True)
-    created_at = models.DateTimeField("créé le", auto_now_add=True)
+    name = models.CharField("last name", max_length=100)
+    first_name = models.CharField("first name", max_length=100)
+    email = models.EmailField("email", unique=True)
+    phone = models.CharField("phone", max_length=20, blank=True)
+    active = models.BooleanField("active", default=True)
+    created_at = models.DateTimeField("created on", auto_now_add=True)
 
     class Meta:
         abstract = True
@@ -43,12 +43,12 @@ class UserProfile(models.Model):
 class NetworkTechnician(UserProfile):
     """Technicien réseau : maintenance et diagnostic."""
 
-    staff_id = models.CharField("matricule", max_length=30, unique=True)
-    specialty = models.CharField("spécialité", max_length=100, blank=True)
+    staff_id = models.CharField("staff ID", max_length=30, unique=True)
+    specialty = models.CharField("specialty", max_length=100, blank=True)
 
     class Meta(UserProfile.Meta):
-        verbose_name = "technicien réseau"
-        verbose_name_plural = "techniciens réseau"
+        verbose_name = "network technician"
+        verbose_name_plural = "network technicians"
 
     def schedule_maintenance(self, equipment, scheduled_at, maintenance_type="preventive", summary=""):
         """Crée une intervention pour ce technicien sur une canalisation ou une pompe."""
@@ -70,9 +70,9 @@ class NetworkTechnician(UserProfile):
 class AuditManager(UserProfile):
     """Gestionnaire responsible for network and quality review."""
 
-    staff_id = models.CharField("matricule", max_length=30, unique=True)
-    organization = models.CharField("organisation", max_length=150, blank=True)
+    staff_id = models.CharField("staff ID", max_length=30, unique=True)
+    organization = models.CharField("organization", max_length=150, blank=True)
 
     class Meta(UserProfile.Meta):
-        verbose_name = "gestionnaire d'audit"
-        verbose_name_plural = "gestionnaires d'audit"
+        verbose_name = "audit manager"
+        verbose_name_plural = "audit managers"

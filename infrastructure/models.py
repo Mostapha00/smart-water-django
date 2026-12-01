@@ -28,18 +28,18 @@ GOVERNORATES = [
 
 class Site(models.Model):
     class SiteType(models.TextChoices):
-        SCHOOL = "ecole", "École"
-        FACTORY = "usine", "Usine"
-        ADMINISTRATION = "administration", "Bâtiment administratif"
-        HOSPITAL = "sante", "Établissement de santé"
-        OTHER = "autre", "Autre"
+        SCHOOL = "ecole", "School"
+        FACTORY = "usine", "Factory"
+        ADMINISTRATION = "administration", "Administrative building"
+        HOSPITAL = "sante", "Healthcare facility"
+        OTHER = "autre", "Other"
 
     code = models.CharField("code", max_length=30, unique=True)
-    name = models.CharField("nom", max_length=150)
+    name = models.CharField("name", max_length=150)
     site_type = models.CharField("type", max_length=20, choices=SiteType.choices, default=SiteType.SCHOOL)
-    governorate = models.CharField("gouvernorat", max_length=30, choices=[(g, g) for g in GOVERNORATES])
-    address = models.TextField("adresse", blank=True)
-    created_at = models.DateTimeField("créé le", auto_now_add=True)
+    governorate = models.CharField("governorate", max_length=30, choices=[(g, g) for g in GOVERNORATES])
+    address = models.TextField("address", blank=True)
+    created_at = models.DateTimeField("created on", auto_now_add=True)
 
     class Meta:
         ordering = ["code"]
@@ -54,7 +54,7 @@ class Site(models.Model):
     def validate_structure(self) -> None:
         """Un site doit contenir au moins une zone (multiplicité 1..*)."""
         if not self.zones.exists():
-            raise ValidationError("Le site doit contenir au moins une zone hydraulique.")
+            raise ValidationError("A site must contain at least one hydraulic zone.")
 
     def equipment(self):
         """Toutes les canalisations et pompes du site (pratique pour les vues)."""
@@ -102,27 +102,27 @@ class Site(models.Model):
 
 class WaterZone(models.Model):
     class DisplayKind(models.TextChoices):
-        BUILDING = "building", "Bâtiment"
-        GARDEN = "garden", "Espace extérieur"
+        BUILDING = "building", "Building"
+        GARDEN = "garden", "Outdoor area"
 
     site = models.ForeignKey(Site, on_delete=models.CASCADE, related_name="zones", verbose_name="site")
     code = models.CharField("code", max_length=30)
-    name = models.CharField("nom", max_length=150)
+    name = models.CharField("name", max_length=150)
     usage = models.CharField("usage", max_length=100, blank=True)
     service_pressure_bar = models.DecimalField(
-        "pression de service (bar)", max_digits=5, decimal_places=2, null=True, blank=True,
+        "service pressure (bar)", max_digits=5, decimal_places=2, null=True, blank=True,
         validators=[MinValueValidator(Decimal("0"))],
     )
     # Champs d'affichage pour la maquette 3D (extension du diagramme de classes)
-    display_kind = models.CharField("forme 3D", max_length=20, choices=DisplayKind.choices, default=DisplayKind.BUILDING)
-    floors = models.PositiveSmallIntegerField("étages (3D)", default=1, validators=[MinValueValidator(1), MaxValueValidator(6)])
+    display_kind = models.CharField("3D shape", max_length=20, choices=DisplayKind.choices, default=DisplayKind.BUILDING)
+    floors = models.PositiveSmallIntegerField("floors (3D)", default=1, validators=[MinValueValidator(1), MaxValueValidator(6)])
     pos_x = models.DecimalField("position X (3D)", max_digits=6, decimal_places=2, null=True, blank=True)
     pos_y = models.DecimalField("position Y (3D)", max_digits=6, decimal_places=2, null=True, blank=True)
 
     class Meta:
         ordering = ["site", "code"]
-        verbose_name = "zone hydraulique"
-        verbose_name_plural = "zones hydrauliques"
+        verbose_name = "hydraulic zone"
+        verbose_name_plural = "hydraulic zones"
         constraints = [models.UniqueConstraint(fields=["site", "code"], name="unique_zone_code_per_site")]
 
     def __str__(self):
@@ -139,29 +139,29 @@ class WaterZone(models.Model):
         if meters is None:
             return  # module consumption pas encore implémenté : rien à vérifier
         if not meters:
-            raise ValidationError(f"La zone {self} n'a aucun compteur d'eau.")
+            raise ValidationError(f"Zone {self} has no water meter.")
 
 
 class HydraulicEquipment(models.Model):
     """Classe abstraite : champs communs aux canalisations et aux pompes."""
 
     class Status(models.TextChoices):
-        IN_SERVICE = "en_service", "En service"
-        WATCH = "a_surveiller", "À surveiller"
-        BROKEN = "en_panne", "En panne"
-        RETIRED = "hors_service", "Hors service"
+        IN_SERVICE = "en_service", "In service"
+        WATCH = "a_surveiller", "Under watch"
+        BROKEN = "en_panne", "Broken down"
+        RETIRED = "hors_service", "Out of service"
 
     zone = models.ForeignKey(WaterZone, on_delete=models.PROTECT, related_name="%(class)ss", verbose_name="zone")
-    reference = models.CharField("référence", max_length=40, unique=True)
-    installation_date = models.DateField("date d'installation", null=True, blank=True)
-    status = models.CharField("statut", max_length=20, choices=Status.choices, default=Status.IN_SERVICE)
+    reference = models.CharField("reference", max_length=40, unique=True)
+    installation_date = models.DateField("installation date", null=True, blank=True)
+    status = models.CharField("status", max_length=20, choices=Status.choices, default=Status.IN_SERVICE)
     # Sortie IA, toujours stockée avec la version du modèle et la date de calcul
     failure_risk_30d = models.DecimalField(
-        "risque de panne à 30 j", max_digits=4, decimal_places=3, null=True, blank=True,
+        "30-day failure risk", max_digits=4, decimal_places=3, null=True, blank=True,
         validators=[MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("1"))],
     )
-    model_version = models.CharField("version du modèle", max_length=40, blank=True)
-    predicted_at = models.DateTimeField("prédit le", null=True, blank=True)
+    model_version = models.CharField("model version", max_length=40, blank=True)
+    predicted_at = models.DateTimeField("predicted on", null=True, blank=True)
 
     kind = ""  # "pipe" ou "pump", défini dans les sous-classes
 
@@ -198,18 +198,18 @@ class HydraulicEquipment(models.Model):
 
 
 class WaterPipe(HydraulicEquipment):
-    material = models.CharField("matière", max_length=50)
-    length_m = models.DecimalField("longueur (m)", max_digits=8, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
-    diameter_mm = models.PositiveIntegerField("diamètre (mm)", validators=[MinValueValidator(10)])
+    material = models.CharField("material", max_length=50)
+    length_m = models.DecimalField("length (m)", max_digits=8, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    diameter_mm = models.PositiveIntegerField("diameter (mm)", validators=[MinValueValidator(10)])
     is_main_supply = models.BooleanField(
-        "conduite d'arrivée", default=False,
-        help_text="Canalisation qui part du branchement SONEDE (dessinée depuis l'entrée du site dans la maquette).",
+        "main supply pipe", default=False,
+        help_text="Pipe coming from the SONEDE connection (drawn from the site entrance in the 3D view).",
     )
 
     kind = "pipe"
 
     class Meta(HydraulicEquipment.Meta):
-        verbose_name = "canalisation"
+        verbose_name = "pipe"
 
     def get_absolute_url(self):
         return reverse("infrastructure:pipe_detail", args=[self.pk])
@@ -225,17 +225,17 @@ class WaterPipe(HydraulicEquipment):
 
 
 class WaterPump(HydraulicEquipment):
-    power_kw = models.DecimalField("puissance (kW)", max_digits=7, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
-    rated_flow_m3_h = models.DecimalField("débit nominal (m³/h)", max_digits=8, decimal_places=2, validators=[MinValueValidator(Decimal("0"))])
+    power_kw = models.DecimalField("power (kW)", max_digits=7, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    rated_flow_m3_h = models.DecimalField("rated flow (m³/h)", max_digits=8, decimal_places=2, validators=[MinValueValidator(Decimal("0"))])
     efficiency_pct = models.DecimalField(
-        "rendement (%)", max_digits=5, decimal_places=2, null=True, blank=True,
+        "efficiency (%)", max_digits=5, decimal_places=2, null=True, blank=True,
         validators=[MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("100"))],
     )
 
     kind = "pump"
 
     class Meta(HydraulicEquipment.Meta):
-        verbose_name = "pompe"
+        verbose_name = "pump"
 
     def get_absolute_url(self):
         return reverse("infrastructure:pump_detail", args=[self.pk])
@@ -248,34 +248,34 @@ class WaterPump(HydraulicEquipment):
 
 class MaintenanceWork(models.Model):
     class MaintenanceType(models.TextChoices):
-        PREVENTIVE = "preventive", "Préventive"
+        PREVENTIVE = "preventive", "Preventive"
         CORRECTIVE = "corrective", "Corrective"
 
     technician = models.ForeignKey(
-        "accounts.NetworkTechnician", on_delete=models.PROTECT, related_name="maintenance_works", verbose_name="technicien",
+        "accounts.NetworkTechnician", on_delete=models.PROTECT, related_name="maintenance_works", verbose_name="technician",
     )
-    pipe = models.ForeignKey(WaterPipe, on_delete=models.CASCADE, null=True, blank=True, related_name="maintenance_works", verbose_name="canalisation")
-    pump = models.ForeignKey(WaterPump, on_delete=models.CASCADE, null=True, blank=True, related_name="maintenance_works", verbose_name="pompe")
-    scheduled_at = models.DateTimeField("prévue le")
-    completed_at = models.DateTimeField("terminée le", null=True, blank=True)
+    pipe = models.ForeignKey(WaterPipe, on_delete=models.CASCADE, null=True, blank=True, related_name="maintenance_works", verbose_name="pipe")
+    pump = models.ForeignKey(WaterPump, on_delete=models.CASCADE, null=True, blank=True, related_name="maintenance_works", verbose_name="pump")
+    scheduled_at = models.DateTimeField("scheduled on")
+    completed_at = models.DateTimeField("completed on", null=True, blank=True)
     maintenance_type = models.CharField("type", max_length=20, choices=MaintenanceType.choices, default=MaintenanceType.PREVENTIVE)
-    cost_tnd = models.DecimalField("coût (TND)", max_digits=10, decimal_places=3, null=True, blank=True, validators=[MinValueValidator(Decimal("0"))])
-    work_summary = models.TextField("résumé des travaux", blank=True)
+    cost_tnd = models.DecimalField("cost (TND)", max_digits=10, decimal_places=3, null=True, blank=True, validators=[MinValueValidator(Decimal("0"))])
+    work_summary = models.TextField("work summary", blank=True)
 
     class Meta:
         ordering = ["-scheduled_at"]
-        verbose_name = "intervention de maintenance"
-        verbose_name_plural = "interventions de maintenance"
+        verbose_name = "maintenance work order"
+        verbose_name_plural = "maintenance work orders"
         constraints = [
             models.CheckConstraint(
                 condition=(Q(pipe__isnull=False, pump__isnull=True) | Q(pipe__isnull=True, pump__isnull=False)),
                 name="maintenance_exactly_one_target",
-                violation_error_message="Une intervention vise exactement une cible : une canalisation OU une pompe.",
+                violation_error_message="A work order targets exactly one item: a pipe OR a pump.",
             ),
             models.CheckConstraint(
                 condition=Q(completed_at__isnull=True) | Q(completed_at__gte=models.F("scheduled_at")),
                 name="maintenance_completed_after_scheduled",
-                violation_error_message="La date de fin ne peut pas précéder la date prévue.",
+                violation_error_message="The completion date cannot be before the scheduled date.",
             ),
         ]
 
@@ -284,7 +284,7 @@ class MaintenanceWork(models.Model):
 
     @property
     def reference(self) -> str:
-        return f"MW-{self.pk:04d}" if self.pk else "MW-nouvelle"
+        return f"MW-{self.pk:04d}" if self.pk else "MW-new"
 
     @property
     def target(self):
@@ -300,7 +300,7 @@ class MaintenanceWork(models.Model):
     def close_work(self, completed_at=None, cost_tnd=None, summary=None, back_in_service=True) -> None:
         """Clôture l'intervention ; une intervention corrective remet l'équipement en service."""
         if not self.is_open:
-            raise ValidationError("Cette intervention est déjà clôturée.")
+            raise ValidationError("This work order is already closed.")
         self.completed_at = completed_at or timezone.now()
         if self.completed_at < self.scheduled_at:
             self.completed_at = self.scheduled_at

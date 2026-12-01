@@ -51,51 +51,51 @@ PROFILES = {
 FIRST_READING, LAST_READING = date(2024, 1, 1), date(2026, 11, 1)  # index au 1er de chaque mois
 LEAK_MONTH = date(2026, 10, 1)  # octobre 2026 : fuite simulée sur la conduite acier de la cité U (zone Z-06)
 
-# Projets candidats pour l'optimisation sous budget (en plus du remplacement de CND-07, déjà approuvé).
+# Projets candidats pour l'optimisation sous budget (en plus du remplacement de PIP-07, déjà approuvé).
 # nom, type, description, budget (TND), économie (m³/an), gain annuel (TND)
 PROJECTS = [
-    ("Réducteurs de débit dans les sanitaires TEK-UP et ESPRIT", "low_flow",
-     "Aérateurs 6 L/min et chasses double débit dans les blocs sanitaires.", 9000, 3200, 4000),
-    ("Arrosage goutte-à-goutte programmé — terrains Olympico", "low_flow",
-     "Remplacer l'arrosage par aspersion des abords par du goutte-à-goutte avec programmateur.", 7500, 2300, 2900),
-    ("Remplacement de la conduite fonte de Sup'Com (CND-06)", "retrofit",
-     "Conduite fonte de 2001, déjà réparée : remplacement par du PEHD DN110.", 19500, 5600, 7000),
-    ("Recyclage des eaux grises de la cité U", "greywater",
-     "Récupérer l'eau des douches pour les chasses d'eau des foyers.", 24000, 7000, 8700),
-    ("Récupération des eaux pluviales — terrains Olympico", "rainwater",
-     "Citerne de 150 m³ alimentée par les toitures des vestiaires, pour l'arrosage.", 18000, 4100, 5100),
+    ("Flow reducers in the TEK-UP and ESPRIT toilets", "low_flow",
+     "6 L/min aerators and dual-flush toilets in the toilet blocks.", 9000, 3200, 4000),
+    ("Scheduled drip irrigation — Olympico fields", "low_flow",
+     "Replace sprinkler irrigation around the fields with timer-controlled drip irrigation.", 7500, 2300, 2900),
+    ("Replacing the Sup'Com cast-iron pipe (PIP-06)", "retrofit",
+     "Cast-iron pipe from 2001, already repaired: replaced with HDPE DN110.", 19500, 5600, 7000),
+    ("Greywater recycling at the student residence", "greywater",
+     "Reuse shower water to flush the dormitory toilets.", 24000, 7000, 8700),
+    ("Rainwater harvesting — Olympico fields", "rainwater",
+     "A 150 m³ tank fed by the changing-room roofs, for irrigation.", 18000, 4100, 5100),
 ]
 
 # code, nom, usage, pression (bar), forme 3D, étages, pos_x, pos_y, catégorie, m³/mois de base, profil
 # Rangée du fond (pos_y = -9) = nord de la carte ; rangée de devant (-1.5) = sud, côté branchement SONEDE.
 ZONES = [
-    ("Z-01", "TEK-UP", "Salles, labos, sanitaires, cafétéria", "3.2", "building", 5, 9, -9, "commercial", 650, "univ"),
-    ("Z-02", "ESPRIT — campus El Ghazala", "Salles, sanitaires, restauration", "3.2", "building", 5, 0, -9, "commercial", 1800, "univ"),
-    ("Z-03", "Bureaux Chotrana II (Wevioo, Picosoft, ARDIA…)", "Bureaux, sanitaires, climatisation", "3.5", "building", 5, 29, -9, "commercial", 520, "office"),
-    ("Z-04", "Écoles privées Chotrana II est", "Salles, sanitaires", "3.0", "building", 3, 50, -9, "commercial", 380, "univ"),
-    ("Z-05", "Sup'Com — blocs pédagogiques", "Salles, labos, sanitaires", "2.8", "building", 2, -50, -1.5, "public", 700, "univ"),
-    ("Z-06", "Cité universitaire (foyers, restaurant U)", "Douches, cuisine collective", "2.6", "building", 2, -40, -1.5, "public", 2100, "dorm"),
-    ("Z-07", "Pépinière & immeubles E1–E3", "Bureaux, sanitaires", "3.4", "building", 5, -26, -1.5, "commercial", 300, "office"),
-    ("Z-08", "ST Tunisia", "Bureaux, sanitaires, climatisation", "3.0", "building", 2, -16, -1.5, "industrial", 480, "office"),
-    ("Z-09", "Tunisie Télécom — Pôle TIC", "Bureaux, refroidissement salles techniques", "3.0", "building", 3, 18, -1.5, "commercial", 360, "cool"),
-    ("Z-10", "Olympico Club — terrains", "Arrosage des terrains, vestiaires", "2.4", "garden", 1, 40, -1.5, "commercial", 900, "garden"),
+    ("Z-01", "TEK-UP", "Classrooms, labs, toilets, cafeteria", "3.2", "building", 5, 9, -9, "commercial", 650, "univ"),
+    ("Z-02", "ESPRIT — El Ghazala campus", "Classrooms, toilets, catering", "3.2", "building", 5, 0, -9, "commercial", 1800, "univ"),
+    ("Z-03", "Chotrana II offices (Wevioo, Picosoft, ARDIA…)", "Offices, toilets, air conditioning", "3.5", "building", 5, 29, -9, "commercial", 520, "office"),
+    ("Z-04", "Chotrana II East private schools", "Classrooms, toilets", "3.0", "building", 3, 50, -9, "commercial", 380, "univ"),
+    ("Z-05", "Sup'Com — teaching blocks", "Classrooms, labs, toilets", "2.8", "building", 2, -50, -1.5, "public", 700, "univ"),
+    ("Z-06", "Student residence (dormitories, university restaurant)", "Showers, shared kitchen", "2.6", "building", 2, -40, -1.5, "public", 2100, "dorm"),
+    ("Z-07", "Incubator & buildings E1–E3", "Offices, toilets", "3.4", "building", 5, -26, -1.5, "commercial", 300, "office"),
+    ("Z-08", "ST Tunisia", "Offices, toilets, air conditioning", "3.0", "building", 2, -16, -1.5, "industrial", 480, "office"),
+    ("Z-09", "Tunisie Télécom — ICT hub", "Offices, server-room cooling", "3.0", "building", 3, 18, -1.5, "commercial", 360, "cool"),
+    ("Z-10", "Olympico Club — sports fields", "Field irrigation, changing rooms", "2.4", "garden", 1, 40, -1.5, "commercial", 900, "garden"),
 ]
 
 # référence, zone, installation, statut, matière, longueur (m), diamètre (mm), conduite principale
 PIPES = [
-    ("CND-00", "Z-02", date(2001, 6, 1), "en_service", "Fonte", "380", 200, True),
-    ("CND-01", "Z-01", date(2014, 9, 1), "en_service", "PEHD", "210", 90, False),
-    ("CND-02", "Z-01", date(2014, 9, 1), "en_service", "PVC", "85", 50, False),
-    ("CND-03", "Z-02", date(2012, 9, 1), "en_service", "PEHD", "240", 110, False),
-    ("CND-04", "Z-03", date(2016, 3, 15), "en_service", "PEHD", "180", 90, False),
-    ("CND-05", "Z-04", date(2018, 9, 1), "en_service", "PEHD", "260", 75, False),
-    ("CND-06", "Z-05", date(2001, 6, 1), "a_surveiller", "Fonte", "320", 110, False),
-    ("CND-07", "Z-06", date(2001, 6, 1), "a_surveiller", "Acier galvanisé", "290", 90, False),
-    ("CND-08", "Z-06", date(2008, 10, 1), "en_service", "PVC", "120", 63, False),
-    ("CND-09", "Z-07", date(2003, 1, 20), "en_service", "PVC", "140", 75, False),
-    ("CND-10", "Z-08", date(2005, 5, 10), "en_service", "PEHD", "150", 110, False),
-    ("CND-11", "Z-09", date(2004, 2, 1), "en_service", "PEHD", "190", 90, False),
-    ("CND-12", "Z-10", date(2015, 4, 1), "en_service", "PEHD", "230", 63, False),
+    ("PIP-00", "Z-02", date(2001, 6, 1), "en_service", "Cast iron", "380", 200, True),
+    ("PIP-01", "Z-01", date(2014, 9, 1), "en_service", "HDPE", "210", 90, False),
+    ("PIP-02", "Z-01", date(2014, 9, 1), "en_service", "PVC", "85", 50, False),
+    ("PIP-03", "Z-02", date(2012, 9, 1), "en_service", "HDPE", "240", 110, False),
+    ("PIP-04", "Z-03", date(2016, 3, 15), "en_service", "HDPE", "180", 90, False),
+    ("PIP-05", "Z-04", date(2018, 9, 1), "en_service", "HDPE", "260", 75, False),
+    ("PIP-06", "Z-05", date(2001, 6, 1), "a_surveiller", "Cast iron", "320", 110, False),
+    ("PIP-07", "Z-06", date(2001, 6, 1), "a_surveiller", "Galvanized steel", "290", 90, False),
+    ("PIP-08", "Z-06", date(2008, 10, 1), "en_service", "PVC", "120", 63, False),
+    ("PIP-09", "Z-07", date(2003, 1, 20), "en_service", "PVC", "140", 75, False),
+    ("PIP-10", "Z-08", date(2005, 5, 10), "en_service", "HDPE", "150", 110, False),
+    ("PIP-11", "Z-09", date(2004, 2, 1), "en_service", "HDPE", "190", 90, False),
+    ("PIP-12", "Z-10", date(2015, 4, 1), "en_service", "HDPE", "230", 63, False),
 ]
 
 # référence, zone, installation, statut, puissance (kW), débit (m³/h), rendement (%)
@@ -119,28 +119,28 @@ def ref(code: str) -> str:
 
 
 class Command(BaseCommand):
-    help = "Crée le site « Technopole El Ghazala — secteur TEK-UP » avec une infrastructure estimée."
+    help = "Creates the \"El Ghazala Technopark — TEK-UP sector\" site with an estimated infrastructure."
 
     def add_arguments(self, parser):
-        parser.add_argument("--reset", action="store_true", help="Supprime le site avant de le recréer.")
+        parser.add_argument("--reset", action="store_true", help="Deletes the site before recreating it.")
 
     @transaction.atomic
     def handle(self, *args, **opts):
         if opts["reset"]:
             self._delete()
 
-        tarek, _ = NetworkTechnician.objects.get_or_create(
+        tarek, _ = NetworkTechnician.objects.update_or_create(
             staff_id="TEC-001",
-            defaults={"name": "Ben Salah", "first_name": "Tarek", "email": "tarek.bensalah@example.tn", "specialty": "Plomberie réseau"},
+            defaults={"name": "Ben Salah", "first_name": "Tarek", "email": "tarek.bensalah@example.tn", "specialty": "Network plumbing"},
         )
-        sana, _ = NetworkTechnician.objects.get_or_create(
+        sana, _ = NetworkTechnician.objects.update_or_create(
             staff_id="TEC-002",
-            defaults={"name": "Jlassi", "first_name": "Sana", "email": "sana.jlassi@example.tn", "specialty": "Pompage"},
+            defaults={"name": "Jlassi", "first_name": "Sana", "email": "sana.jlassi@example.tn", "specialty": "Pumping"},
         )
 
         site, _ = Site.objects.update_or_create(
             code=SITE_CODE,
-            defaults={"name": "Technopole El Ghazala — secteur TEK-UP", "site_type": Site.SiteType.OTHER,
+            defaults={"name": "El Ghazala Technopark — TEK-UP sector", "site_type": Site.SiteType.OTHER,
                       "governorate": "Ariana",
                       "address": "Rue de Newton, Technopole El Ghazala / Chotrana II, 2088 Raoued"},
         )
@@ -157,6 +157,7 @@ class Command(BaseCommand):
 
         pipes = {}
         for code, zone, inst, status, material, length, diam, main in PIPES:
+            WaterPipe.objects.filter(reference=ref(code.replace("PIP-", "CND-"))).update(reference=ref(code))  # former French code
             pipes[code], _ = WaterPipe.objects.update_or_create(
                 reference=ref(code),
                 defaults={"zone": zones[zone], "installation_date": inst, "status": status, "material": material,
@@ -176,21 +177,21 @@ class Command(BaseCommand):
             MaintenanceWork.objects.create(
                 technician=sana, pump=pumps["PMP-01"], maintenance_type="preventive",
                 scheduled_at=aware(date(2026, 3, 12)), completed_at=aware(date(2026, 3, 12), 14),
-                cost_tnd=Decimal("350"), work_summary="Révision du surpresseur TEK-UP, contrôle du ballon.")
+                cost_tnd=Decimal("350"), work_summary="TEK-UP booster pump overhaul, pressure tank checked.")
             MaintenanceWork.objects.create(
-                technician=tarek, pipe=pipes["CND-06"], maintenance_type="corrective",
+                technician=tarek, pipe=pipes["PIP-06"], maintenance_type="corrective",
                 scheduled_at=aware(date(2026, 5, 20)), completed_at=aware(date(2026, 5, 21), 16),
-                cost_tnd=Decimal("1250"), work_summary="Remplacement d'un manchon fissuré sur la conduite Sup'Com.")
+                cost_tnd=Decimal("1250"), work_summary="Cracked sleeve replaced on the Sup'Com pipe.")
             MaintenanceWork.objects.create(
                 technician=sana, pump=pumps["PMP-05"], maintenance_type="corrective",
-                scheduled_at=aware(today), work_summary="Surpresseur des foyers à l'arrêt : douches sans pression aux étages.")
+                scheduled_at=aware(today), work_summary="Dormitory booster pump stopped: no shower pressure on the upper floors.")
             # Pannes passées (estimées), datées par rapport à aujourd'hui pour rester dans la fenêtre
             # d'apprentissage du Random Forest (24 derniers mois) : sans elles, trop peu de pannes pour l'entraîner.
             for code, kind, days_ago, cost, summary in [
-                ("CND-07", "pipe", 400, "680", "Fuite sur un raccord galvanisé corrodé : tronçon de 1,5 m remplacé."),
-                ("PMP-04", "pump", 300, "420", "Fuite au presse-étoupe : garniture mécanique remplacée."),
-                ("CND-00", "pipe", 220, "1900", "Casse sur la conduite d'arrivée en fonte après un coup de bélier : collier de réparation posé."),
-                ("PMP-06", "pump", 130, "560", "Moteur en surchauffe, roulements bruyants : roulements remplacés."),
+                ("PIP-07", "pipe", 400, "680", "Leak on a corroded galvanized fitting: 1.5 m section replaced."),
+                ("PMP-04", "pump", 300, "420", "Gland leak: mechanical seal replaced."),
+                ("PIP-00", "pipe", 220, "1900", "Break on the cast-iron main after a water hammer: repair clamp fitted."),
+                ("PMP-06", "pump", 130, "560", "Motor overheating, noisy bearings: bearings replaced."),
             ]:
                 day = today - timedelta(days=days_ago)
                 target = {"pipe": pipes[code]} if kind == "pipe" else {"pump": pumps[code]}
@@ -232,39 +233,40 @@ class Command(BaseCommand):
 
         quality, _ = WaterQualityTest.objects.update_or_create(
             zone=zones["Z-06"], sampled_at=aware(date(2026, 10, 22)),
-            defaults={"laboratory": "Laboratoire SONEDE (estimation)", "ph": Decimal("7.4"),
+            defaults={"laboratory": "SONEDE laboratory (estimate)", "ph": Decimal("7.4"),
                       "turbidity_ntu": Decimal("3.8"), "chlorine_mg_l": Decimal("0.18"),
                       "conductivity_us_cm": Decimal("1150")},
         )
         quality.classify_potability()
         WaterQualityTest.objects.update_or_create(
             zone=zones["Z-01"], sampled_at=aware(date(2026, 10, 15)),
-            defaults={"laboratory": "Laboratoire SONEDE (estimation)", "ph": Decimal("7.6"),
+            defaults={"laboratory": "SONEDE laboratory (estimate)", "ph": Decimal("7.6"),
                       "turbidity_ntu": Decimal("0.6"), "chlorine_mg_l": Decimal("0.45"),
                       "conductivity_us_cm": Decimal("980")},
         )[0].classify_potability()
 
+        LeakIncident.objects.filter(reference=f"FUI-{P}-001").update(reference=f"LEAK-{P}-001")  # former French reference
         incident, _ = LeakIncident.objects.update_or_create(
-            reference=f"FUI-{P}-001",
+            reference=f"LEAK-{P}-001",
             defaults={"meter": meters["Z-06"], "trigger_test": quality, "technician": tarek,
-                      "suspected_pipe": pipes["CND-07"], "status": "investigation", "position_on_pipe": Decimal("0.62"),
-                      "description": "Consommation d'octobre des foyers +35 % au-dessus du profil attendu ; "
-                                     "chlore résiduel bas. Conduite acier galvanisé de 2001 suspectée.",
+                      "suspected_pipe": pipes["PIP-07"], "status": "investigation", "position_on_pipe": Decimal("0.62"),
+                      "description": "October consumption of the dormitories is 35% above the expected profile; "
+                                     "low residual chlorine. The 2001 galvanized-steel pipe is suspected.",
                       "trigger_evidence": {"source": "estimation", "excess_volume_pct": 35}},
         )
         incident.assess_incident()
 
         ConservationTarget.objects.update_or_create(
-            site=site, name="Réduction 2026 — secteur TEK-UP",
+            site=site, name="2026 reduction — TEK-UP sector",
             defaults={"period_start": date(2026, 1, 1), "period_end": date(2026, 12, 31),
                       "baseline_m3": Decimal("90000"), "target_reduction_percent": Decimal("10"),
-                      "department": "Gestion technique de la technopole",
-                      "notes": "Base estimée à partir des volumes simulés des 10 zones."},
+                      "department": "Technopark facilities management",
+                      "notes": "Baseline estimated from the simulated volumes of the 10 zones."},
         )
         SustainabilityProject.objects.update_or_create(
-            site=site, name="Remplacement de la conduite acier de la cité U",
+            site=site, name="Replacing the student residence steel pipe",
             defaults={"project_type": SustainabilityProject.ProjectType.RETROFIT,
-                      "description": "Remplacer CND-07 (acier galvanisé, 2001) par du PEHD DN90.",
+                      "description": "Replace PIP-07 (galvanized steel, 2001) with HDPE DN90.",
                       "budget_tnd": Decimal("21500"), "expected_savings_m3": Decimal("6500"),
                       "expected_annual_savings_tnd": Decimal("8100"),
                       "status": SustainabilityProject.Status.APPROVED, "start_date": date(2026, 12, 1)},
@@ -279,15 +281,15 @@ class Command(BaseCommand):
 
         if opts["verbosity"]:
             self.stdout.write(self.style.SUCCESS(
-                f"Site prêt : {site} — {len(zones)} zones, {len(pipes)} canalisations, {len(pumps)} pompes, "
-                f"{len(meters)} compteurs (données estimées)."
+                f"Site ready: {site} — {len(zones)} zones, {len(pipes)} pipes, {len(pumps)} pumps, "
+                f"{len(meters)} meters (estimated data)."
             ))
 
     def _delete(self):
         site = Site.objects.filter(code=SITE_CODE).first()
         if not site:
             return
-        LeakIncident.objects.filter(reference__startswith=f"FUI-{P}-").delete()
+        LeakIncident.objects.filter(reference__startswith=f"LEAK-{P}-").delete()
         incidents_for_site(site).delete()  # y compris ceux ouverts automatiquement (LI-…) sur les compteurs du site
         WaterQualityTest.objects.filter(zone__site=site).delete()
         MeterReading.objects.filter(meter__zone__site=site).delete()
@@ -297,4 +299,4 @@ class Command(BaseCommand):
         WaterPipe.objects.filter(zone__site=site).delete()
         WaterPump.objects.filter(zone__site=site).delete()
         site.delete()
-        self.stdout.write("Ancien site supprimé.")
+        self.stdout.write("Previous site deleted.")

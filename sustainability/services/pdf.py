@@ -1,5 +1,24 @@
 from io import BytesIO
 
+# Readable label and format for each figure of the audit snapshot (other keys are shown as they are).
+SNAPSHOT_FORMATS = {
+    "sites": ("Sites", "{:,.0f}"),
+    "consumption_m3": ("Consumption over the period", "{:,.0f} m³"),
+    "active_leaks": ("Active leaks", "{:,.0f}"),
+    "quality_score": ("Average drinking water score", "{:.0%}"),
+    "equipment": ("Equipment (pipes and pumps)", "{:,.0f}"),
+    "projects": ("Savings projects", "{:,.0f}"),
+}
+
+
+def _snapshot_line(key, value):
+    label, fmt = SNAPSHOT_FORMATS.get(key, (key.replace("_", " ").capitalize(), "{}"))
+    try:
+        text = fmt.format(value) if value is not None else "—"
+    except (TypeError, ValueError):
+        text = str(value)
+    return f"{label}: {text}"
+
 
 class PdfUnavailable(RuntimeError):
     """ReportLab n'est pas installé : impossible de produire un vrai PDF."""
@@ -11,7 +30,7 @@ def render_audit_pdf(report):
         from reportlab.pdfgen.canvas import Canvas
     except ImportError as exc:
         # Avant : un faux PDF vide était téléchargé sans avertissement.
-        raise PdfUnavailable("ReportLab n'est pas installé : lancez « pip install -r requirements.txt ».") from exc
+        raise PdfUnavailable("ReportLab is not installed: run \"pip install -r requirements.txt\".") from exc
 
     output = BytesIO()
     canvas = Canvas(output, pagesize=A4)
@@ -25,7 +44,7 @@ def render_audit_pdf(report):
         f"Generated: {report.created_at:%Y-%m-%d %H:%M}",
     ]
     for key, value in report.snapshot.items():
-        lines.append(f"{key.replace('_', ' ').title()}: {value}")
+        lines.append(_snapshot_line(key, value))
     y = 755
     for line in lines:
         if y < 50:  # page pleine : nouvelle page

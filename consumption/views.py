@@ -12,7 +12,7 @@ from .forms import MeterReadingForm, TariffBandForm, WaterBillForm, WaterMeterFo
 from .models import MeterReading, TariffBand, WaterBill, WaterMeter
 from .services.anomaly import analyze as analyze_readings
 
-MODULE = {"module_label": "Consommation", "module_url": reverse_lazy("consumption:dashboard")}
+MODULE = {"module_label": "Consumption", "module_url": reverse_lazy("consumption:dashboard")}
 
 
 class FormPageMixin(PermissionRequiredMixin):
@@ -27,7 +27,7 @@ class FormPageMixin(PermissionRequiredMixin):
         return ctx
 
     def form_valid(self, form):
-        messages.success(self.request, "Enregistré.")
+        messages.success(self.request, "Saved.")
         return super().form_valid(form)
 
 
@@ -55,7 +55,7 @@ class MeterCreateView(FormPageMixin, CreateView):
     model = WaterMeter
     form_class = WaterMeterForm
     template_name = "consumption/form.html"
-    page_title = "Nouveau compteur"
+    page_title = "New meter"
     cancel_url = reverse_lazy("consumption:meter_list")
 
     def get_initial(self):
@@ -75,7 +75,7 @@ class MeterUpdateView(FormPageMixin, UpdateView):
     template_name = "consumption/form.html"
 
     def get_context_data(self, **kwargs):
-        self.page_title = f"Modifier le compteur {self.object.serial_number}"
+        self.page_title = f"Edit meter {self.object.serial_number}"
         self.cancel_url = reverse("consumption:meter_detail", args=[self.object.pk])
         return super().get_context_data(**kwargs)
 
@@ -91,7 +91,7 @@ class ReadingCreateView(FormPageMixin, CreateView):
     model = MeterReading
     form_class = MeterReadingForm
     template_name = "consumption/form.html"
-    page_title = "Nouveau relevé"
+    page_title = "New reading"
 
     def get_initial(self):
         return {"meter": self.request.GET.get("meter")}
@@ -101,9 +101,9 @@ class ReadingCreateView(FormPageMixin, CreateView):
         result = analyze_readings([self.object.meter])  # détection de fuites sur tout le compteur
         self.object.refresh_from_db()
         if self.object.is_anomaly:
-            messages.warning(self.request, "Consommation inhabituelle sur ce relevé : fuite possible, à vérifier.")
+            messages.warning(self.request, "Unusual consumption on this reading: possible leak, to be checked.")
         if result["incidents_opened"]:
-            messages.warning(self.request, "Un incident de fuite a été ouvert automatiquement (Qualité & fuites).")
+            messages.warning(self.request, "A leak incident was opened automatically (Quality & leaks).")
         self.object.meter.forecast_consumption()
         return response
 
@@ -119,7 +119,7 @@ class TariffCreateView(FormPageMixin, CreateView):
     model = TariffBand
     form_class = TariffBandForm
     template_name = "consumption/form.html"
-    page_title = "Nouvelle tranche tarifaire"
+    page_title = "New tariff band"
     success_url = cancel_url = reverse_lazy("consumption:tariff_list")
 
 
@@ -131,7 +131,7 @@ class BillCreateView(FormPageMixin, CreateView):
     model = WaterBill
     form_class = WaterBillForm
     template_name = "consumption/form.html"
-    page_title = "Nouvelle facture"
+    page_title = "New bill"
     success_url = cancel_url = reverse_lazy("consumption:bill_list")
 
     def get_initial(self):
@@ -176,19 +176,19 @@ def meter_detail(request, pk):
 def meter_import(request, pk):
     meter = get_object_or_404(WaterMeter, pk=pk)
     if "file" not in request.FILES:
-        messages.error(request, "Choisissez un fichier CSV à importer.")
+        messages.error(request, "Choose a CSV file to import.")
         return redirect("consumption:meter_detail", pk=meter.pk)
     try:
         imported = meter.import_csv_readings(request.FILES["file"])
     except ValidationError as exc:
-        messages.error(request, "Import refusé, rien n'a été enregistré : " + " ".join(exc.messages))
+        messages.error(request, "Import refused, nothing was saved: " + " ".join(exc.messages))
         return redirect("consumption:meter_detail", pk=meter.pk)
     result = analyze_readings([meter])
     meter.forecast_consumption()
-    skipped = " (relevés déjà présents ignorés)" if not imported else ""
-    messages.success(request, f"{len(imported)} relevé(s) importé(s){skipped}.")
+    skipped = " (readings already present were skipped)" if not imported else ""
+    messages.success(request, f"{len(imported)} reading(s) imported{skipped}.")
     if result["anomalies"]:
-        messages.warning(request, f"{result['anomalies']} relevé(s) avec une consommation inhabituelle : fuite possible, à vérifier.")
+        messages.warning(request, f"{result['anomalies']} reading(s) with unusual consumption: possible leak, to be checked.")
     if result["incidents_opened"]:
-        messages.warning(request, "Le dernier relevé est inhabituel : un incident de fuite a été ouvert (Qualité & fuites).")
+        messages.warning(request, "The latest reading is unusual: a leak incident was opened (Quality & leaks).")
     return redirect("consumption:meter_detail", pk=meter.pk)

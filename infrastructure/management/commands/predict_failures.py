@@ -11,10 +11,10 @@ from infrastructure.models import WaterPipe, WaterPump
 
 
 class Command(BaseCommand):
-    help = "Recalcule failure_risk_30d pour les canalisations et les pompes."
+    help = "Recalculates failure_risk_30d for pipes and pumps."
 
     def add_arguments(self, parser):
-        parser.add_argument("--site", help="Code du site à traiter (par défaut : tous).")
+        parser.add_argument("--site", help="Code of the site to process (default: all).")
 
     def handle(self, *args, **opts):
         count = 0
@@ -26,4 +26,4 @@ class Command(BaseCommand):
                 risk = eq.predict_failure_30d()
                 count += 1
                 self.stdout.write(f"{eq.reference:<12} {float(risk) * 100:5.1f} %  ({eq.model_version})")
-        self.stdout.write(self.style.SUCCESS(f"{count} équipement(s) recalculé(s)."))
+        self.stdout.write(self.style.SUCCESS(f"{count} piece(s) of equipment recalculated."))

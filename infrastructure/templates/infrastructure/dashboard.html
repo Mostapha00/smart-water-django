@@ -1,14 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Réseau & équipements{% endblock %}
+{% block title %}Network & equipment{% endblock %}
 {% block content %}
 <div class="aq-page-head">
   <div>
-    <div class="aq-crumbs"><a href="/">Accueil</a><i class="bi bi-chevron-right"></i><span>Réseau &amp; équipements</span></div>
-    <h1>Réseau &amp; équipements</h1>
-    <p>Vue opérationnelle des sites, équipements et interventions.</p>
+    <div class="aq-crumbs"><a href="/">Home</a><i class="bi bi-chevron-right"></i><span>Network &amp; equipment</span></div>
+    <h1>Network &amp; equipment</h1>
+    <p>Operational view of the sites, equipment and work orders.</p>
   </div>
   <div class="aq-page-actions">
-    <a class="btn btn-outline-primary" href="{% url 'infrastructure:work_list' %}"><i class="bi bi-tools"></i>Interventions</a>
+    <a class="btn btn-outline-primary" href="{% url 'infrastructure:work_list' %}"><i class="bi bi-tools"></i>Work orders</a>
     <a class="btn btn-primary" href="{% url 'infrastructure:site_list' %}"><i class="bi bi-buildings"></i>Sites</a>
   </div>
 </div>
@@ -16,25 +16,25 @@
 <div class="aq-kpis">
   <a class="aq-kpi blue" href="{% url 'infrastructure:site_list' %}">
     <span class="aq-kpi-icon"><i class="bi bi-buildings"></i></span>
-    <div class="aq-kpi-body"><div class="aq-kpi-label">Sites</div><div class="aq-kpi-value">{{ site_count }}</div><div class="aq-kpi-foot">surveillés</div></div>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Sites</div><div class="aq-kpi-value">{{ site_count }}</div><div class="aq-kpi-foot">monitored</div></div>
   </a>
   <div class="aq-kpi teal">
     <span class="aq-kpi-icon"><i class="bi bi-gear-wide-connected"></i></span>
-    <div class="aq-kpi-body"><div class="aq-kpi-label">Équipements</div><div class="aq-kpi-value">{{ equipment_count }}</div><div class="aq-kpi-foot">canalisations et pompes</div></div>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Equipment</div><div class="aq-kpi-value">{{ equipment_count }}</div><div class="aq-kpi-foot">pipes and pumps</div></div>
   </div>
   <a class="aq-kpi amber" href="{% url 'infrastructure:work_list' %}">
     <span class="aq-kpi-icon"><i class="bi bi-tools"></i></span>
-    <div class="aq-kpi-body"><div class="aq-kpi-label">Interventions ouvertes</div><div class="aq-kpi-value">{{ open_work_count }}</div><div class="aq-kpi-foot">en cours</div></div>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Open work orders</div><div class="aq-kpi-value">{{ open_work_count }}</div><div class="aq-kpi-foot">in progress</div></div>
   </a>
   <div class="aq-kpi red{% if high_risk_count %} alert{% endif %}">
     <span class="aq-kpi-icon"><i class="bi bi-exclamation-triangle"></i></span>
-    <div class="aq-kpi-body"><div class="aq-kpi-label">Risque élevé</div><div class="aq-kpi-value">{{ high_risk_count }}</div><div class="aq-kpi-foot">risque de panne ≥ 60 % à 30 j</div></div>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">High risk</div><div class="aq-kpi-value">{{ high_risk_count }}</div><div class="aq-kpi-foot">30-day failure risk ≥ 60%</div></div>
   </div>
 </div>
 
 <div class="aq-grid-2">
   <section class="aq-panel">
-    <div class="aq-panel-head"><h2><i class="bi bi-clock-history"></i>Sites récents</h2><a href="{% url 'infrastructure:site_list' %}">Tout voir</a></div>
+    <div class="aq-panel-head"><h2><i class="bi bi-clock-history"></i>Recent sites</h2><a href="{% url 'infrastructure:site_list' %}">See all</a></div>
     <div class="aq-panel-body">
       {% for site in recent_sites %}
       <a class="aq-row" href="{{ site.get_absolute_url }}">
@@ -43,21 +43,21 @@
         <span class="mono">{{ site.code }}</span>
       </a>
       {% empty %}
-      <div class="aq-empty"><i class="bi bi-buildings"></i>Aucun site pour l'instant.</div>
+      <div class="aq-empty"><i class="bi bi-buildings"></i>No site yet.</div>
       {% endfor %}
     </div>
   </section>
   <section class="aq-panel">
-    <div class="aq-panel-head"><h2><i class="bi bi-lightning-charge"></i>Actions rapides</h2></div>
+    <div class="aq-panel-head"><h2><i class="bi bi-lightning-charge"></i>Quick actions</h2></div>
     <div class="aq-actions">
-      {% if perms.infrastructure.add_site %}<a class="aq-action" href="{% url 'infrastructure:site_create' %}"><i class="bi bi-building-add"></i>Nouveau site<span>Ajouter un site</span></a>
-      <a class="aq-action" href="{% url 'infrastructure:zone_create' %}"><i class="bi bi-bounding-box"></i>Nouvelle zone<span>Découper un site</span></a>
-      <a class="aq-action" href="{% url 'infrastructure:pipe_create' %}"><i class="bi bi-bezier2"></i>Canalisation<span>Ajouter au réseau</span></a>
-      <a class="aq-action" href="{% url 'infrastructure:pump_create' %}"><i class="bi bi-fan"></i>Pompe<span>Ajouter au réseau</span></a>
-      {% else %}<a class="aq-action" href="{% url 'infrastructure:site_list' %}"><i class="bi bi-buildings"></i>Sites<span>Fiches et maquettes 3D</span></a>
-      <a class="aq-action" href="{% url 'infrastructure:work_list' %}"><i class="bi bi-tools"></i>Interventions<span>Maintenance</span></a>
-      <a class="aq-action" href="{% url 'consumption:meter_list' %}"><i class="bi bi-speedometer2"></i>Compteurs<span>Consommation</span></a>
-      <a class="aq-action" href="{% url 'quality_leaks:incident_list' %}"><i class="bi bi-droplet-half"></i>Incidents<span>Fuites</span></a>{% endif %}
+      {% if perms.infrastructure.add_site %}<a class="aq-action" href="{% url 'infrastructure:site_create' %}"><i class="bi bi-building-add"></i>New site<span>Add a site</span></a>
+      <a class="aq-action" href="{% url 'infrastructure:zone_create' %}"><i class="bi bi-bounding-box"></i>New zone<span>Divide a site</span></a>
+      <a class="aq-action" href="{% url 'infrastructure:pipe_create' %}"><i class="bi bi-bezier2"></i>Pipe<span>Add to the network</span></a>
+      <a class="aq-action" href="{% url 'infrastructure:pump_create' %}"><i class="bi bi-fan"></i>Pump<span>Add to the network</span></a>
+      {% else %}<a class="aq-action" href="{% url 'infrastructure:site_list' %}"><i class="bi bi-buildings"></i>Sites<span>Pages and 3D views</span></a>
+      <a class="aq-action" href="{% url 'infrastructure:work_list' %}"><i class="bi bi-tools"></i>Work orders<span>Maintenance</span></a>
+      <a class="aq-action" href="{% url 'consumption:meter_list' %}"><i class="bi bi-speedometer2"></i>Meters<span>Consumption</span></a>
+      <a class="aq-action" href="{% url 'quality_leaks:incident_list' %}"><i class="bi bi-droplet-half"></i>Incidents<span>Leaks</span></a>{% endif %}
     </div>
   </section>
 </div>

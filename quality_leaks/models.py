@@ -84,7 +84,7 @@ class AlertRule(models.Model):
 
 
 class LeakIncident(models.Model):
-    STATUS_CHOICES = [("investigation", "En investigation"), ("resolved", "Résolu")]
+    STATUS_CHOICES = [("investigation", "Under investigation"), ("resolved", "Resolved")]
 
     reference = models.CharField(max_length=40, unique=True, blank=True)
     meter_content_type = models.ForeignKey(ContentType, on_delete=models.SET_NULL, null=True, blank=True)
@@ -117,9 +117,9 @@ class LeakIncident(models.Model):
     def clean(self):
         super().clean()
         if self.suspected_pipe_id and self.suspected_pump_id:
-            raise ValidationError("Un incident ne peut cibler qu'une canalisation ou une pompe.")
+            raise ValidationError("An incident can target a pipe or a pump, not both.")
         if self.resolved_at and self.status != "resolved":
-            raise ValidationError("Un incident avec une date de résolution doit être résolu.")
+            raise ValidationError("An incident with a resolution date must be resolved.")
 
     def save(self, *args, **kwargs):
         if not self.reference:

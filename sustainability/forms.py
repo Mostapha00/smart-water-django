@@ -14,14 +14,14 @@ class ConservationTargetForm(StyledModelForm):
         model = ConservationTarget
         fields = "__all__"
         widgets = {"period_start": DATE, "period_end": DATE, "notes": forms.Textarea(attrs={"rows": 3})}
-        labels = {"site": "Site", "name": "Nom", "period_start": "Début", "period_end": "Fin",
-                  "baseline_m3": "Consommation de référence (m³)", "target_reduction_percent": "Réduction visée (%)",
-                  "department": "Service concerné", "notes": "Notes"}
+        labels = {"site": "Site", "name": "Name", "period_start": "Start", "period_end": "End",
+                  "baseline_m3": "Baseline consumption (m³)", "target_reduction_percent": "Target reduction (%)",
+                  "department": "Department", "notes": "Notes"}
 
     def clean(self):
         data = super().clean()
         if data.get("period_start") and data.get("period_end") and data["period_end"] < data["period_start"]:
-            self.add_error("period_end", "La fin doit être postérieure au début.")
+            self.add_error("period_end", "The end must be after the start.")
         return data
 
 
@@ -30,10 +30,10 @@ class SustainabilityProjectForm(StyledModelForm):
         model = SustainabilityProject
         fields = "__all__"
         widgets = {"start_date": DATE, "completion_date": DATE, "description": forms.Textarea(attrs={"rows": 3})}
-        labels = {"site": "Site", "name": "Nom", "project_type": "Type de projet", "description": "Description",
-                  "budget_tnd": "Budget (TND)", "expected_savings_m3": "Économie attendue (m³/an)",
-                  "expected_annual_savings_tnd": "Économie attendue (TND/an)", "start_date": "Début",
-                  "completion_date": "Fin", "status": "Statut"}
+        labels = {"site": "Site", "name": "Name", "project_type": "Project type", "description": "Description",
+                  "budget_tnd": "Budget (TND)", "expected_savings_m3": "Expected savings (m³/year)",
+                  "expected_annual_savings_tnd": "Expected savings (TND/year)", "start_date": "Start",
+                  "completion_date": "End", "status": "Status"}
 
 
 class MeasuredBenefitForm(StyledModelForm):
@@ -41,14 +41,14 @@ class MeasuredBenefitForm(StyledModelForm):
         model = MeasuredBenefit
         fields = "__all__"
         widgets = {"period_start": DATE, "period_end": DATE, "evidence": forms.Textarea(attrs={"rows": 3})}
-        labels = {"project": "Projet", "period_start": "Début", "period_end": "Fin",
-                  "measured_savings_m3": "Économie mesurée (m³)", "measured_savings_tnd": "Économie mesurée (TND)",
-                  "verified": "Vérifiée", "evidence": "Justificatif (relevés, factures)"}
+        labels = {"project": "Project", "period_start": "Start", "period_end": "End",
+                  "measured_savings_m3": "Measured savings (m³)", "measured_savings_tnd": "Measured savings (TND)",
+                  "verified": "Verified", "evidence": "Evidence (readings, bills)"}
 
     def clean(self):
         data = super().clean()
         if data.get("period_start") and data.get("period_end") and data["period_end"] < data["period_start"]:
-            self.add_error("period_end", "La fin doit être postérieure au début.")
+            self.add_error("period_end", "The end must be after the start.")
         return data
 
 
@@ -56,5 +56,5 @@ class OptimizationRunForm(StyledModelForm):
     class Meta:
         model = OptimizationRun
         fields = ("site", "budget_tnd", "objective")
-        labels = {"site": "Site (vide = tous les sites)", "budget_tnd": "Budget disponible (TND)", "objective": "Objectif"}
-        help_texts = {"objective": "Les projets proposés, approuvés ou en cours sont comparés ; PuLP choisit la meilleure combinaison."}
+        labels = {"site": "Site (empty = all sites)", "budget_tnd": "Available budget (TND)", "objective": "Objective"}
+        help_texts = {"objective": "Proposed, approved and in-progress projects are compared; PuLP chooses the best combination."}

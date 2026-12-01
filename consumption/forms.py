@@ -14,8 +14,8 @@ class WaterMeterForm(forms.ModelForm):
         model = WaterMeter
         fields = ("zone", "serial_number", "customer_category", "installed_on", "active", "horizon_days")
         widgets = {"installed_on": DATE}
-        labels = {"zone": "Zone", "serial_number": "Numéro de série", "customer_category": "Catégorie d'abonné",
-                  "installed_on": "Posé le", "active": "Actif", "horizon_days": "Horizon de prévision (jours)"}
+        labels = {"zone": "Zone", "serial_number": "Serial number", "customer_category": "Customer category",
+                  "installed_on": "Installed on", "active": "Active", "horizon_days": "Forecast horizon (days)"}
 
 
 class MeterReadingForm(forms.ModelForm):
@@ -23,8 +23,8 @@ class MeterReadingForm(forms.ModelForm):
         model = MeterReading
         fields = ("meter", "recorded_at", "index_m3", "source")
         widgets = {"recorded_at": DATETIME}
-        labels = {"meter": "Compteur", "recorded_at": "Date du relevé", "index_m3": "Index cumulé (m³)", "source": "Source"}
-        help_texts = {"index_m3": "Valeur affichée par le compteur (cumulée), pas la consommation de la période."}
+        labels = {"meter": "Meter", "recorded_at": "Reading date", "index_m3": "Cumulative index (m³)", "source": "Source"}
+        help_texts = {"index_m3": "The value shown on the meter (cumulative), not the consumption of the period."}
 
 
 class TariffBandForm(forms.ModelForm):
@@ -32,9 +32,9 @@ class TariffBandForm(forms.ModelForm):
         model = TariffBand
         fields = "__all__"
         widgets = {"valid_from": DATE, "valid_until": DATE}
-        labels = {"service": "Service", "customer_category": "Catégorie d'abonné", "valid_from": "Valable du",
-                  "valid_until": "Valable jusqu'au", "lower_bound_m3": "Tranche : de (m³)", "upper_bound_m3": "Tranche : à (m³)",
-                  "price_per_m3_tnd": "Prix (TND/m³)", "fixed_fee_tnd": "Redevance fixe (TND)"}
+        labels = {"service": "Service", "customer_category": "Customer category", "valid_from": "Valid from",
+                  "valid_until": "Valid until", "lower_bound_m3": "Band: from (m³)", "upper_bound_m3": "Band: to (m³)",
+                  "price_per_m3_tnd": "Price (TND/m³)", "fixed_fee_tnd": "Fixed fee (TND)"}
 
 
 class WaterBillForm(forms.ModelForm):
@@ -42,13 +42,13 @@ class WaterBillForm(forms.ModelForm):
         model = WaterBill
         fields = ("meter", "sonede_band", "onas_band", "period_start", "period_end", "volume_m3")
         widgets = {"period_start": DATE, "period_end": DATE}
-        labels = {"meter": "Compteur", "sonede_band": "Tranche SONEDE", "onas_band": "Tranche ONAS",
-                  "period_start": "Début de période", "period_end": "Fin de période", "volume_m3": "Volume (m³)"}
+        labels = {"meter": "Meter", "sonede_band": "SONEDE band", "onas_band": "ONAS band",
+                  "period_start": "Period start", "period_end": "Period end", "volume_m3": "Volume (m³)"}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["volume_m3"].required = False
-        self.fields["volume_m3"].help_text = "Laisser vide : calculé à partir des relevés du compteur sur la période."
+        self.fields["volume_m3"].help_text = "Leave empty: calculated from the meter readings over the period."
 
     def clean(self):
         data = super().clean()
@@ -57,7 +57,7 @@ class WaterBillForm(forms.ModelForm):
             tz = timezone.get_current_timezone()
             result = meter.volume_between(datetime.combine(start, time.min, tz), datetime.combine(end, time.max, tz))
             if result is None:
-                self.add_error("volume_m3", "Pas assez de relevés sur cette période pour calculer le volume : saisissez-le.")
+                self.add_error("volume_m3", "Not enough readings over this period to calculate the volume: enter it.")
             else:
                 data["volume_m3"] = result[0]
                 self.instance.volume_m3 = result[0]

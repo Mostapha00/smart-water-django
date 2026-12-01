@@ -17,11 +17,11 @@ from .services.dashboard import executive_metrics
 from .services.optimization import optimize_projects
 from .services.pdf import PdfUnavailable, render_audit_pdf
 
-MODULE = {"module_label": "Économies & audits", "module_url": reverse_lazy("sustainability:dashboard")}
+MODULE = {"module_label": "Savings & audits", "module_url": reverse_lazy("sustainability:dashboard")}
 LABELS = {  # (singulier, liste) pour les titres de pages
-    "conservationtarget": ("cible de conservation", "sustainability:target_list"),
-    "sustainabilityproject": ("projet", "sustainability:project_list"),
-    "measuredbenefit": ("bénéfice mesuré", "sustainability:benefit_list"),
+    "conservationtarget": ("conservation target", "sustainability:target_list"),
+    "sustainabilityproject": ("project", "sustainability:project_list"),
+    "measuredbenefit": ("measured benefit", "sustainability:benefit_list"),
 }
 
 
@@ -62,10 +62,10 @@ class AuthCreateView(ModelPermissionMixin, CreateView):
     template_name = "sustainability/form.html"
 
     def page_title(self):
-        return f"Nouveau {self.label()[0]}" if self.model is not ConservationTarget else "Nouvelle cible de conservation"
+        return f"New {self.label()[0]}"
 
     def form_valid(self, form):
-        messages.success(self.request, "Enregistrement créé.")
+        messages.success(self.request, "Record created.")
         return super().form_valid(form)
 
 
@@ -74,13 +74,13 @@ class AuthUpdateView(ModelPermissionMixin, UpdateView):
     template_name = "sustainability/form.html"
 
     def page_title(self):
-        return f"Modifier « {self.object} »"
+        return f"Edit “{self.object}”"
 
     def get_success_url(self):
         return self.object.get_absolute_url()
 
     def form_valid(self, form):
-        messages.success(self.request, "Modifications enregistrées.")
+        messages.success(self.request, "Changes saved.")
         return super().form_valid(form)
 
 
@@ -89,10 +89,10 @@ class AuthDeleteView(ModelPermissionMixin, DeleteView):
     template_name = "sustainability/confirm_delete.html"
 
     def page_title(self):
-        return f"Supprimer « {self.object} »"
+        return f"Delete “{self.object}”"
 
     def form_valid(self, form):
-        messages.success(self.request, f"« {self.object} » supprimé.")
+        messages.success(self.request, f"“{self.object}” deleted.")
         return super().form_valid(form)
 
 
@@ -208,17 +208,17 @@ def optimize(request):
         run.save()
         if result["solver"] == "PuLP" and result["projects"]:
             gain = result["savings"] - result["greedy_savings"]
-            greedy = f"{len(result['greedy_projects'])} projet(s) pour {_m3(result['greedy_savings'])} m³"
+            greedy = f"{len(result['greedy_projects'])} project(s) for {_m3(result['greedy_savings'])} m³"
             messages.info(request, (
-                f"Comparaison : un tri simple « meilleur rapport m³/TND d'abord » aurait retenu {greedy}. "
-                + (f"PuLP économise {_m3(gain)} m³ de plus avec le même budget." if gain > 0
-                   else "Ici, il trouve la même économie que PuLP.")))
+                f"Comparison: a simple ranking (best m³ per TND first) would have chosen {greedy}. "
+                + (f"PuLP saves {_m3(gain)} m³ more with the same budget." if gain > 0
+                   else "Here it finds the same savings as PuLP.")))
         return redirect(run.get_absolute_url())
     return render(request, "sustainability/optimization_form.html", {
-        "form": form, **MODULE, "page_title": "Optimiser le budget", "submit_label": "Lancer l'optimisation",
+        "form": form, **MODULE, "page_title": "Optimize the budget", "submit_label": "Run the optimization",
         "cancel_url": reverse_lazy("sustainability:project_list"),
         "recent_runs": OptimizationRun.objects.select_related("site")[:5],
-        "page_intro": "Choisit, parmi les projets proposés, approuvés ou en cours, la combinaison qui économise le plus d'eau sans dépasser le budget.",
+        "page_intro": "Chooses, among proposed, approved and in-progress projects, the combination that saves the most water without exceeding the budget.",
     })
 
 
@@ -238,9 +238,9 @@ def audit_report(request):
             start = date.fromisoformat(request.POST.get("period_start") or str(start))
             end = date.fromisoformat(request.POST.get("period_end") or str(end))
         except ValueError:
-            error = "Dates invalides."
+            error = "Invalid dates."
         if not error and end < start:
-            error = "La fin de période doit être postérieure au début."
+            error = "The period end must be after its start."
         if not error:
             site_id = request.POST.get("site") or None
             site = Site.objects.filter(pk=site_id).first() if site_id and str(site_id).isdigit() else None

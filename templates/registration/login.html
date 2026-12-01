@@ -1,36 +1,36 @@
 {% extends "base.html" %}
-{% block title %}Connexion · AquaMind{% endblock %}
+{% block title %}Log in · AquaMind{% endblock %}
 {% block content %}
 <div class="aq-auth">
   <section class="aq-auth-hero">
     <a class="aq-brand" href="/"><span class="aq-brand-mark"><i class="bi bi-droplet-half"></i></span><span>AquaMind</span></a>
     <div>
-      <h2>Chaque goutte compte.</h2>
-      <p>Suivez la consommation d'eau de vos sites, détectez les fuites et pilotez vos économies.</p>
+      <h2>Every drop counts.</h2>
+      <p>Track the water use of your sites, detect leaks and manage your savings.</p>
       <ul class="aq-auth-points">
-        <li><i class="bi bi-speedometer2"></i>Compteurs, relevés et factures SONEDE / ONAS</li>
-        <li><i class="bi bi-moisture"></i>Qualité de l'eau et alertes de fuite</li>
-        <li><i class="bi bi-tree"></i>Objectifs de durabilité et audits</li>
+        <li><i class="bi bi-speedometer2"></i>Meters, readings and SONEDE / ONAS bills</li>
+        <li><i class="bi bi-moisture"></i>Water quality and leak alerts</li>
+        <li><i class="bi bi-tree"></i>Savings targets and audits</li>
       </ul>
     </div>
   </section>
   <section class="aq-auth-form">
-    <h1>Connexion</h1>
-    <p class="text-body-secondary mb-4">Connectez-vous pour accéder à votre espace.</p>
-    {% if form.errors %}<div class="alert alert-danger py-2"><i class="bi bi-exclamation-circle me-1"></i>Identifiant ou mot de passe incorrect.</div>{% endif %}
+    <h1>Log in</h1>
+    <p class="text-body-secondary mb-4">Log in to access your workspace.</p>
+    {% if form.errors %}<div class="alert alert-danger py-2"><i class="bi bi-exclamation-circle me-1"></i>Wrong username or password.</div>{% endif %}
     <form method="post">{% csrf_token %}
       <div class="mb-3">
-        <label class="form-label" for="id_username">Identifiant</label>
+        <label class="form-label" for="id_username">Username</label>
         <div class="input-group"><span class="input-group-text"><i class="bi bi-person"></i></span><input class="form-control" name="username" id="id_username" autocomplete="username" autofocus required></div>
       </div>
       <div class="mb-4">
-        <label class="form-label" for="id_password">Mot de passe</label>
+        <label class="form-label" for="id_password">Password</label>
         <div class="input-group"><span class="input-group-text"><i class="bi bi-lock"></i></span><input class="form-control" type="password" name="password" id="id_password" autocomplete="current-password" required></div>
       </div>
       <input type="hidden" name="next" value="{{ next }}">
-      <button class="btn btn-primary w-100">Se connecter</button>
+      <button class="btn btn-primary w-100">Log in</button>
     </form>
-    <p class="mt-3 mb-0 small text-body-secondary text-center">Pas encore de compte ? <a href="{% url 'signup' %}">Créer un compte</a></p>
+    <p class="mt-3 mb-0 small text-body-secondary text-center">No account yet? <a href="{% url 'signup' %}">Create an account</a></p>
   </section>
 </div>
 {% endblock %}

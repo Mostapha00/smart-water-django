@@ -57,7 +57,7 @@ class CrudTests(TestCase):
             "technician": make_tech().pk, "pipe": make_pipe(zone).pk, "pump": make_pump(zone).pk,
             "maintenance_type": "corrective", "scheduled_at": "2026-10-25T09:00"})
         self.assertEqual(r.status_code, 200)
-        self.assertContains(r, "exactement une cible")
+        self.assertContains(r, "exactly one item")
         self.assertEqual(MaintenanceWork.objects.count(), 0)
 
     def test_close_work(self):
@@ -119,14 +119,14 @@ class MaquetteTests(TestCase):
 
 
 class SeedResetTests(TestCase):
-    """« seed_* --reset » après une répétition de la démonstration : aucun incident ne doit rester orphelin."""
+    """`seed_* --reset` after a demo rehearsal: no incident may be left orphaned."""
 
     def rehearse_leak(self, serial):
         from consumption.models import WaterMeter
         from quality_leaks.models import LeakIncident
 
         meter = WaterMeter.objects.get(serial_number=serial)
-        LeakIncident.objects.create(meter=meter, description="Fuite détectée pendant une répétition")  # référence LI-…
+        LeakIncident.objects.create(meter=meter, description="Leak found during a rehearsal")  # reference LI-…
         return meter
 
     def test_reset_removes_incidents_opened_on_the_site_meters(self):
@@ -142,5 +142,5 @@ class SeedResetTests(TestCase):
         call_command("seed_tekup", "--reset", verbosity=0)
         call_command("seed_demo", "--reset", verbosity=0)
         meters = set(WaterMeter.objects.values_list("pk", flat=True))
-        self.assertEqual(sorted(LeakIncident.objects.values_list("reference", flat=True)), ["FUI-ENNOUR-001", "FUI-GHZ-001"])
+        self.assertEqual(sorted(LeakIncident.objects.values_list("reference", flat=True)), ["LEAK-ENNOUR-001", "LEAK-GHZ-001"])
         self.assertTrue(all(i.meter_object_id in meters for i in LeakIncident.objects.all()))

@@ -71,7 +71,7 @@ class LeakWorkflowTests(Base):
         incident = LeakIncident.objects.get()
         self.assertEqual(incident.meter, leak)
         self.assertEqual(incident.trigger_reading, leak.readings.order_by("recorded_at").last())
-        self.assertEqual(incident.trigger_evidence["source"], "detection_fuites")
+        self.assertEqual(incident.trigger_evidence["source"], "leak_detection")
         self.assertIn("M-LEAK", incident.description)
         # Nouvelle analyse : pas de doublon tant que l'incident est ouvert.
         self.assertEqual(analyze()["incidents_opened"], 0)
@@ -84,7 +84,7 @@ class LeakWorkflowTests(Base):
         incident.refresh_from_db()
         self.assertEqual((incident.technician, incident.suspected_pipe, incident.meter), (tech, pipe, leak))
         page = self.client.get(incident.get_absolute_url())
-        self.assertContains(page, "Planifier la réparation")
+        self.assertContains(page, "Schedule the repair")
         self.assertContains(page, f"?pipe={pipe.pk}&amp;type=corrective")
         self.client.post(reverse("quality_leaks:incident_resolve", args=[incident.pk]))
         incident.refresh_from_db()
@@ -111,7 +111,7 @@ class LeakWorkflowTests(Base):
             "meter": meter.pk, "recorded_at": (last.recorded_at + timedelta(days=30)).strftime("%Y-%m-%dT%H:%M"),
             "index_m3": str(last.index_m3 + 900), "source": "manual"}, follow=True)
         self.assertRedirects(response, reverse("consumption:meter_detail", args=[meter.pk]))
-        self.assertContains(response, "fuite possible")
+        self.assertContains(response, "possible leak")
         self.assertTrue(LeakIncident.objects.exists())
 
 
@@ -125,24 +125,24 @@ class CsvImportTests(Base):
 
     def test_same_file_twice_imports_nothing_the_second_time(self):
         meter = self.meter()
-        self.assertContains(self.post(meter, self.CSV), "3 relevé(s) importé(s)")
-        self.assertContains(self.post(meter, self.CSV), "0 relevé(s) importé(s)")
+        self.assertContains(self.post(meter, self.CSV), "3 reading(s) imported")
+        self.assertContains(self.post(meter, self.CSV), "0 reading(s) imported")
         self.assertEqual(meter.readings.count(), 3)
 
     def test_conflicting_or_decreasing_or_bad_files_are_refused_without_writing(self):
         meter = self.meter()
         self.post(meter, self.CSV)
         cases = {
-            "autre index": "recorded_at,index_m3\n2026-02-01T00:00:00+01:00,131\n",
-            "augmenter": "recorded_at,index_m3\n2026-04-01T00:00:00+01:00,150\n",
-            "invalide": "recorded_at,index_m3\npas-une-date,12\n",
-            "colonnes": "date,index\n2026-04-01,170\n",
+            "another index": "recorded_at,index_m3\n2026-02-01T00:00:00+01:00,131\n",
+            "must increase": "recorded_at,index_m3\n2026-04-01T00:00:00+01:00,150\n",
+            "is invalid": "recorded_at,index_m3\nnot-a-date,12\n",
+            "columns": "date,index\n2026-04-01,170\n",
         }
         for expected, content in cases.items():
             with self.subTest(expected=expected):
                 response = self.post(meter, content)
                 self.assertEqual(response.status_code, 200)  # plus de page d'erreur brute ni d'erreur serveur
-                self.assertContains(response, "Import refusé")
+                self.assertContains(response, "Import refused")
                 self.assertContains(response, expected)
         self.assertEqual(meter.readings.count(), 3)
 
@@ -160,7 +160,7 @@ class BillAndBalanceTests(Base):
         meter = self.meter()
         response = self.client.post(reverse("consumption:bill_create"), {
             "meter": meter.pk, "period_start": "2025-01-01", "period_end": "2025-03-01", "volume_m3": ""})
-        self.assertContains(response, "Pas assez de relevés")
+        self.assertContains(response, "Not enough readings")
         self.assertFalse(WaterBill.objects.exists())
 
     def test_water_balance_per_zone_and_unmetered_zones(self):
@@ -174,8 +174,8 @@ class BillAndBalanceTests(Base):
         self.assertEqual(balance["unmetered_zones"], [empty])
         self.assertIsNone(balance["losses_m3"])
         page = self.client.get(self.site.get_absolute_url())
-        self.assertContains(page, "Consommation mesurée")
-        self.assertContains(page, "Sans compteur")
+        self.assertContains(page, "Measured consumption")
+        self.assertContains(page, "No meter")
 
 
 class QualityWorkflowTests(Base):
@@ -192,7 +192,7 @@ class QualityWorkflowTests(Base):
 
     def test_critical_rule_opens_an_incident(self):
         response = self.create_test(turbidity_ntu="12")
-        self.assertContains(response, "Règle critique enfreinte")
+        self.assertContains(response, "Critical rule broken")
         incident = LeakIncident.objects.get()
         self.assertEqual(incident.rule.name, "Turbidité critique")
         self.assertEqual(incident.trigger_test, WaterQualityTest.objects.get())
@@ -201,11 +201,11 @@ class QualityWorkflowTests(Base):
     def test_warning_rule_only_warns_with_a_link(self):
         response = self.create_test(chlorine_mg_l="0.05")
         self.assertContains(response, "Chlore bas")
-        self.assertContains(response, "Ouvrir un incident")
+        self.assertContains(response, "Open an incident")
         self.assertFalse(LeakIncident.objects.exists())
 
     def test_compliant_sample_creates_nothing(self):
-        self.assertContains(self.create_test(), "aucune règle d&#x27;alerte enfreinte")
+        self.assertContains(self.create_test(), "no alert rule broken")
         self.assertFalse(LeakIncident.objects.exists())
 
     def test_incident_form_needs_a_source_and_uses_a_meter_list(self):
@@ -213,7 +213,7 @@ class QualityWorkflowTests(Base):
         self.assertContains(page, 'name="meter"')
         self.assertNotContains(page, "meter_content_type")
         response = self.client.post(reverse("quality_leaks:incident_create"), {"description": "?", "position_on_pipe": "0.5"})
-        self.assertContains(response, "Indiquez la source")
+        self.assertContains(response, "Give the source")
         meter = self.meter()
         response = self.client.post(reverse("quality_leaks:incident_create"), {"meter": meter.pk, "description": "Fuite visible", "position_on_pipe": "0.5"})
         self.assertEqual(LeakIncident.objects.get().meter, meter)
@@ -231,7 +231,7 @@ class SustainabilityWorkflowTests(Base):
         self.assertAlmostEqual(report.snapshot["consumption_m3"], 280.0)  # février + mars, compteur du site seulement
         self.assertTrue(self.client.get(reverse("sustainability:audit_pdf", args=[report.pk])).content.startswith(b"%PDF"))
         self.assertContains(self.client.post(reverse("sustainability:audit_report"),
-                                             {"period_start": "2025-03-01", "period_end": "2025-01-01"}), "postérieure")
+                                             {"period_start": "2025-03-01", "period_end": "2025-01-01"}), "must be after its start")
         self.assertEqual(meter.readings.count(), 5)
 
     def test_target_progress_project_benefit_and_delete(self):
@@ -243,7 +243,7 @@ class SustainabilityWorkflowTests(Base):
         self.assertEqual(page.context["progress_pct"], 50.0)  # 100 m³ économisés sur 200 visés
         project = SustainabilityProject.objects.create(site=self.site, name="Récupération pluie", budget_tnd=5000,
                                                        expected_savings_m3=800, expected_annual_savings_tnd=1200)
-        self.assertContains(self.client.get(project.get_absolute_url()), "reste une estimation")
+        self.assertContains(self.client.get(project.get_absolute_url()), "still an estimate")
         form = self.client.get(reverse("sustainability:benefit_create") + f"?project={project.pk}")
         self.assertEqual(form.context["form"].initial["project"], project.pk)
         self.client.post(reverse("sustainability:benefit_create"), {"project": project.pk, "period_start": "2025-06-01",
@@ -267,7 +267,7 @@ class ReadOnlyInterfaceTests(Base):
         pages = [reverse(n) for n in ("consumption:dashboard", "consumption:meter_list", "quality_leaks:dashboard",
                                       "quality_leaks:incident_list", "sustainability:dashboard", "sustainability:project_list",
                                       "infrastructure:dashboard")]
-        hidden = ["Nouveau compteur", "Nouvel incident", "Optimiser le budget", "Nouveau projet", "Nouveau relevé"]
+        hidden = ["New meter", "New incident", "Optimize the budget", "New project", "New reading"]
         self.client.force_login(reader)
         for url in pages:
             html = self.client.get(url).content.decode()
@@ -276,7 +276,7 @@ class ReadOnlyInterfaceTests(Base):
         reader.user_permissions.add(Permission.objects.get(codename="add_watermeter"))
         reader = User.objects.get(pk=reader.pk)
         self.client.force_login(reader)
-        self.assertContains(self.client.get(reverse("consumption:meter_list")), "Nouveau compteur")
+        self.assertContains(self.client.get(reverse("consumption:meter_list")), "New meter")
 
 
 MARKER = "§INVALID§"
@@ -313,7 +313,7 @@ class WholeApplicationCrawlTests(TestCase):
     def crawl(self, user):
         """Suit tous les liens internes ; renvoie (pages vues, problèmes)."""
         self.client.force_login(user)
-        start = ["/", "/infrastructure/", "/consommation/", "/qualite-fuites/", "/durabilite/", "/comptes/", "/infrastructure/sites/"]
+        start = ["/", "/infrastructure/", "/consumption/", "/quality-leaks/", "/sustainability/", "/accounts/", "/infrastructure/sites/"]
         seen, queue, problems = set(start), list(start), []
         with override_settings(TEMPLATES=templates_with_marker()):
             while queue and len(seen) < 600:
@@ -329,7 +329,7 @@ class WholeApplicationCrawlTests(TestCase):
                         problems.append(f"invalid variable on {url}: …{context}…")
                     for link in re.findall(r'href="(/[^"#?]*(?:\?[^"#]*)?)"', html):
                         link = link.replace("&amp;", "&")
-                        if not re.match(r"^/(admin|static|media|deconnexion)", link) and link != "/" and link not in seen:
+                        if not re.match(r"^/(admin|static|media|logout)", link) and link != "/" and link not in seen:
                             seen.add(link)
                             queue.append(link)
         return seen, problems

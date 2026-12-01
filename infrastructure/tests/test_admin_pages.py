@@ -1,8 +1,8 @@
 """
-Page Intelligence artificielle (état des modèles, bouton d'entraînement) et vue d'ensemble administrateur.
+Artificial intelligence page (model status, training button) and administrator overview.
 
-- La page IA est lisible par tout utilisateur connecté ; seul un superutilisateur peut entraîner.
-- La vue d'ensemble et son export CSV sont réservés aux administrateurs (is_staff).
+- The AI page is readable by every logged-in user; only a superuser can train.
+- The overview and its CSV export are for administrators (is_staff) only.
 """
 import csv
 import importlib.util
@@ -31,7 +31,7 @@ PASSWORD = "x-Pass-12345"
 
 
 class IsolatedMLDir(TestCase):
-    """Chaque test a son propre dossier de modèles : rien ne fuit vers les autres tests."""
+    """Each test has its own model folder: nothing leaks into the other tests."""
 
     def setUp(self):
         super().setUp()
@@ -49,23 +49,23 @@ class MLPageTests(IsolatedMLDir):
     def test_every_user_sees_the_models_but_cannot_train(self):
         self.client.force_login(self.reader)
         response = self.client.get(self.url)
-        self.assertContains(response, "Détail et vérification des modèles")
-        for title in ("Risque de panne à 30 jours", "Détection de fuites", "Prévision de consommation",
-                      "Choix des projets sous budget", "Potabilité de l&#x27;eau"):
+        self.assertContains(response, "Model details and checks")
+        for title in ("30-day failure risk", "Leak detection", "Consumption forecast",
+                      "Choosing projects within budget", "Drinking-water quality"):
             self.assertContains(response, title)
-        self.assertContains(response, "Aucun entraînement enregistré")
+        self.assertContains(response, "No training recorded")
         self.assertNotContains(response, self.train_url)
-        self.assertNotContains(response, "Recalculer sans réentraîner")  # retiré : l'entraînement recalcule déjà tout
+        self.assertNotContains(response, "Recalculate without retraining")  # removed: training already recalculates everything
         dashboard = reverse("infrastructure:ml_dashboard")
-        self.assertContains(self.client.get(reverse("infrastructure:dashboard")), dashboard)  # une seule entrée IA, dans le menu
-        self.assertContains(self.client.get(dashboard), self.url)  # le détail est à un clic du tableau de bord IA
+        self.assertContains(self.client.get(reverse("infrastructure:dashboard")), dashboard)  # a single AI entry, in the menu
+        self.assertContains(self.client.get(dashboard), self.url)  # the details are one click away from the AI dashboard
 
     def test_buttons_bring_you_back_to_the_page_you_came_from(self):
         dashboard = reverse("infrastructure:ml_dashboard")
         self.client.force_login(self.admin)
         response = self.client.post(reverse("infrastructure:ml_check"), {"next": dashboard})
         self.assertRedirects(response, dashboard, fetch_redirect_response=False)
-        response = self.client.post(reverse("infrastructure:ml_check"), {"next": "https://evil.example/"})  # jamais hors du site
+        response = self.client.post(reverse("infrastructure:ml_check"), {"next": "https://evil.example/"})  # never outside the site
         self.assertRedirects(response, self.url + "#verification", fetch_redirect_response=False)
 
     def test_only_a_superuser_can_train(self):
@@ -83,26 +83,26 @@ class MLPageTests(IsolatedMLDir):
         self.client.force_login(self.admin)
         response = self.client.post(self.train_url, {"mode": "predict"}, follow=True)
         self.assertRedirects(response, self.url)
-        self.assertContains(response, "Prédictions recalculées : 1 équipement(s)")
+        self.assertContains(response, "Predictions recalculated: 1 piece(s) of equipment")
         self.assertFalse(artifact_path("failure_risk").exists())
         pipe.refresh_from_db()
         self.assertEqual(pipe.model_version, "baseline-0.1")
         report = ml_pipeline.last_report()
         self.assertEqual((report["by"], report["predict_only"], report["steps"]), ("admin", True, []))
-        self.assertContains(response, "Recalcul seul, sans réentraînement")
+        self.assertContains(response, "Recalculation only, without retraining")
 
-    @skipUnless(HAS_SKLEARN, "requirements-ml.txt non installé")
+    @skipUnless(HAS_SKLEARN, "requirements-ml.txt not installed")
     def test_training_from_the_page_activates_the_models_like_the_command(self):
         call_command("seed_demo", verbosity=0)
-        call_command("seed_tekup", verbosity=0)  # 3 ans d'interventions simulées : plus de 30 pannes à apprendre
+        call_command("seed_tekup", verbosity=0)  # 3 years of simulated work orders: more than 30 breakdowns to learn from
         self.client.force_login(self.admin)
         response = self.client.post(self.train_url, {"mode": "full"}, follow=True)
-        self.assertContains(response, "Random Forest · risque de panne : Entraîné, version random-forest-")
-        self.assertContains(response, "LightGBM · prévision de consommation : Entraîné, version lightgbm-")
+        self.assertContains(response, "Random Forest · failure risk: Trained, version random-forest-")
+        self.assertContains(response, "LightGBM · consumption forecast: Trained, version lightgbm-")
         cards = {card["key"]: card for card in response.context["cards"]}
         self.assertEqual((cards["failure"]["state"], cards["forecast"]["state"], cards["anomaly"]["state"]),
                          ("active", "active", "active"))
-        self.assertContains(response, "Test sur des mois jamais vus")
+        self.assertContains(response, "Test on unseen months")
         self.assertTrue(artifact_path("failure_risk").exists())
         self.assertTrue(all(p.model_version.startswith("random-forest-") for p in WaterPipe.objects.all()))
         self.assertTrue(MeterReading.objects.filter(model_version="isolation-forest-1").exists())
@@ -110,15 +110,15 @@ class MLPageTests(IsolatedMLDir):
 
         out = StringIO()
         call_command("train_models", stdout=out)
-        self.assertIn("Terminé", out.getvalue())
-        self.assertEqual(ml_pipeline.last_report()["by"], "commande train_models")
+        self.assertIn("Done.", out.getvalue())
+        self.assertEqual(ml_pipeline.last_report()["by"], "train_models command")
 
     def test_an_unreadable_report_is_ignored(self):
         artifact_path("x").parent.mkdir(parents=True, exist_ok=True)
-        (artifact_path("x").parent / ml_pipeline.REPORT_FILE).write_text("{pas du json", encoding="utf-8")
+        (artifact_path("x").parent / ml_pipeline.REPORT_FILE).write_text("{not json", encoding="utf-8")
         self.assertIsNone(ml_pipeline.last_report())
         self.client.force_login(self.reader)
-        self.assertContains(self.client.get(self.url), "Aucun entraînement enregistré")
+        self.assertContains(self.client.get(self.url), "No training recorded")
 
 
 class AdminOverviewTests(IsolatedMLDir):
@@ -127,10 +127,10 @@ class AdminOverviewTests(IsolatedMLDir):
 
     def setUp(self):
         super().setUp()
-        self.school = make_site("SIT-A", name="École A")
-        self.factory = make_site("SIT-B", name="Usine B", site_type="usine")
-        za, zb = make_zone(self.school, "Z-A1", name="Bloc A"), make_zone(self.factory, "Z-B1", name="Atelier B")
-        self.old_pipe = make_pipe(za, "CND-A1", material="Fonte", length_m=Decimal("120.50"), installation_date=date(1995, 1, 1),
+        self.school = make_site("SIT-A", name="School A")
+        self.factory = make_site("SIT-B", name="Factory B", site_type="usine")
+        za, zb = make_zone(self.school, "Z-A1", name="Block A"), make_zone(self.factory, "Z-B1", name="Workshop B")
+        self.old_pipe = make_pipe(za, "CND-A1", material="Cast iron", length_m=Decimal("120.50"), installation_date=date(1995, 1, 1),
                                   status="a_surveiller", failure_risk_30d=Decimal("0.72"), model_version="baseline-0.1")
         self.pump = make_pump(zb, "PMP-B1", power_kw=Decimal("1.50"), status="en_panne", failure_risk_30d=Decimal("0.35"),
                               model_version="baseline-0.1")
@@ -152,13 +152,13 @@ class AdminOverviewTests(IsolatedMLDir):
     def test_shows_every_site_equipment_meter_and_open_work_with_details(self):
         self.client.force_login(self.admin)
         response = self.client.get(self.url)
-        for text in ("École A", "Usine B", "CND-A1", "PMP-B1", "CND-B1", "MTR-A1", "Fonte · 120,5 m · Ø 50 mm",
-                     "1,5 kW · 5 m³/h", "À surveiller", "En panne", "72 %", "1 ouverte"):
+        for text in ("School A", "Factory B", "CND-A1", "PMP-B1", "CND-B1", "MTR-A1", "Cast iron · 120.5 m · Ø 50 mm",
+                     "1.5 kW · 5 m³/h", "Under watch", "Broken down", "72%", "1 open"):
             self.assertContains(response, text)
         ctx = response.context
         self.assertEqual((ctx["totals"]["sites"], ctx["totals"]["pipes"], ctx["totals"]["pumps"], ctx["totals"]["meters"]), (2, 2, 1, 1))
         self.assertEqual((ctx["totals"]["high_risk"], ctx["totals"]["problems"], ctx["totals"]["open_works"]), (1, 2, 1))
-        self.assertEqual([r["eq"].reference for r in ctx["equipment"]], ["CND-A1", "PMP-B1", "CND-B1"])  # risque décroissant
+        self.assertEqual([r["eq"].reference for r in ctx["equipment"]], ["CND-A1", "PMP-B1", "CND-B1"])  # highest risk first
         sites = {row["site"].code: row for row in ctx["sites"]}
         self.assertEqual((sites["SIT-B"]["pipes"], sites["SIT-B"]["pumps"], sites["SIT-B"]["open_works"]), (1, 1, 1))
         self.assertEqual(sites["SIT-A"]["meters"], 1)
@@ -173,14 +173,14 @@ class AdminOverviewTests(IsolatedMLDir):
 
         self.assertEqual(refs({"type": "pump"}), ["PMP-B1"])
         self.assertEqual(refs({"site": self.factory.pk}), ["PMP-B1", "CND-B1"])
-        self.assertEqual(refs({"risque": "eleve"}), ["CND-A1"])
-        self.assertEqual(refs({"risque": "non_calcule"}), ["CND-B1"])
-        self.assertEqual(refs({"statut": "en_panne"}), ["PMP-B1"])
-        self.assertEqual(refs({"q": "fonte"}), ["CND-A1"])
-        self.assertEqual(refs({"q": "atelier"}), ["PMP-B1", "CND-B1"])
-        self.assertEqual(refs({"tri": "age"}), ["CND-A1", "PMP-B1", "CND-B1"])
-        self.assertEqual(refs({"tri": "reference"}), ["CND-A1", "CND-B1", "PMP-B1"])
-        self.assertEqual(refs({"site": "x", "type": "?", "statut": "zz", "risque": "1", "tri": "drop"}), ["CND-A1", "PMP-B1", "CND-B1"])
+        self.assertEqual(refs({"risk": "high"}), ["CND-A1"])
+        self.assertEqual(refs({"risk": "unknown"}), ["CND-B1"])
+        self.assertEqual(refs({"status": "en_panne"}), ["PMP-B1"])
+        self.assertEqual(refs({"q": "cast"}), ["CND-A1"])
+        self.assertEqual(refs({"q": "workshop"}), ["PMP-B1", "CND-B1"])
+        self.assertEqual(refs({"sort": "age"}), ["CND-A1", "PMP-B1", "CND-B1"])
+        self.assertEqual(refs({"sort": "reference"}), ["CND-A1", "CND-B1", "PMP-B1"])
+        self.assertEqual(refs({"site": "x", "type": "?", "status": "zz", "risk": "1", "sort": "drop"}), ["CND-A1", "PMP-B1", "CND-B1"])
 
     def test_csv_export_uses_the_same_filters(self):
         self.client.force_login(self.admin)
@@ -190,6 +190,6 @@ class AdminOverviewTests(IsolatedMLDir):
         text = response.content.decode("utf-8")
         self.assertTrue(text.startswith("﻿"))
         rows = list(csv.reader(io.StringIO(text.lstrip("﻿")), delimiter=";"))
-        self.assertEqual(rows[0][0], "Référence")
+        self.assertEqual(rows[0][0], "Reference")
         self.assertEqual([r[0] for r in rows[1:]], ["PMP-B1", "CND-B1"])
-        self.assertEqual(rows[1][7:9], ["En panne", "35"])
+        self.assertEqual(rows[1][7:9], ["Broken down", "35"])

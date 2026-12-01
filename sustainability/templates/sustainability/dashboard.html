@@ -1,52 +1,52 @@
 {% extends "base.html" %}
-{% block title %}Économies & audits{% endblock %}
+{% block title %}Savings & audits{% endblock %}
 {% block content %}
 <div class="aq-page-head">
   <div>
-    <div class="aq-crumbs"><a href="/">Accueil</a><i class="bi bi-chevron-right"></i><span>Économies &amp; audits</span></div>
-    <h1>Économies &amp; audits</h1>
-    <p>Vue d'ensemble : consommation, fuites, qualité et projets d'économie{% if site %} · {{ site.name }}{% endif %}.</p>
+    <div class="aq-crumbs"><a href="/">Home</a><i class="bi bi-chevron-right"></i><span>Savings &amp; audits</span></div>
+    <h1>Savings &amp; audits</h1>
+    <p>Overview: consumption, leaks, quality and savings projects{% if site %} · {{ site.name }}{% endif %}.</p>
   </div>
   <div class="aq-page-actions">
-    {% if perms.sustainability.add_auditreport %}<a class="btn btn-outline-primary" href="{% url 'sustainability:audit_report' %}"><i class="bi bi-file-earmark-pdf"></i>Rapport PDF</a>{% endif %}
-    {% if perms.sustainability.add_optimizationrun %}<a class="btn btn-primary" href="{% url 'sustainability:optimize' %}"><i class="bi bi-calculator"></i>Optimiser le budget</a>{% endif %}
+    {% if perms.sustainability.add_auditreport %}<a class="btn btn-outline-primary" href="{% url 'sustainability:audit_report' %}"><i class="bi bi-file-earmark-pdf"></i>PDF report</a>{% endif %}
+    {% if perms.sustainability.add_optimizationrun %}<a class="btn btn-primary" href="{% url 'sustainability:optimize' %}"><i class="bi bi-calculator"></i>Optimize the budget</a>{% endif %}
   </div>
 </div>
 
 <div class="aq-kpis cols-3">
   <a class="aq-kpi blue" href="{% url 'infrastructure:site_list' %}">
     <span class="aq-kpi-icon"><i class="bi bi-buildings"></i></span>
-    <div class="aq-kpi-body"><div class="aq-kpi-label">Sites</div><div class="aq-kpi-value">{{ metrics.sites }}</div><div class="aq-kpi-foot">dans le périmètre</div></div>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Sites</div><div class="aq-kpi-value">{{ metrics.sites }}</div><div class="aq-kpi-foot">in scope</div></div>
   </a>
   <a class="aq-kpi teal" href="{% url 'consumption:dashboard' %}">
     <span class="aq-kpi-icon"><i class="bi bi-water"></i></span>
-    <div class="aq-kpi-body"><div class="aq-kpi-label">Consommation</div><div class="aq-kpi-value">{{ metrics.consumption_m3|floatformat:1 }}<small>m³</small></div><div class="aq-kpi-foot">d'après les relevés</div></div>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Consumption</div><div class="aq-kpi-value">{{ metrics.consumption_m3|floatformat:1 }}<small>m³</small></div><div class="aq-kpi-foot">from the readings</div></div>
   </a>
   <a class="aq-kpi red{% if metrics.active_leaks %} alert{% endif %}" href="{% url 'quality_leaks:incident_list' %}">
     <span class="aq-kpi-icon"><i class="bi bi-droplet-half"></i></span>
-    <div class="aq-kpi-body"><div class="aq-kpi-label">Fuites actives</div><div class="aq-kpi-value">{{ metrics.active_leaks }}</div><div class="aq-kpi-foot">incidents en investigation</div></div>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Active leaks</div><div class="aq-kpi-value">{{ metrics.active_leaks }}</div><div class="aq-kpi-foot">incidents under investigation</div></div>
   </a>
   <a class="aq-kpi green" href="{% url 'quality_leaks:test_list' %}">
     <span class="aq-kpi-icon"><i class="bi bi-patch-check"></i></span>
-    <div class="aq-kpi-body"><div class="aq-kpi-label">Score qualité</div><div class="aq-kpi-value">{% if metrics.quality_score is not None %}{% widthratio metrics.quality_score 1 100 %}<small>%</small>{% else %}—{% endif %}</div><div class="aq-kpi-foot">probabilité de potabilité moyenne</div></div>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Quality score</div><div class="aq-kpi-value">{% if metrics.quality_score is not None %}{% widthratio metrics.quality_score 1 100 %}<small>%</small>{% else %}—{% endif %}</div><div class="aq-kpi-foot">average drinking water score</div></div>
   </a>
   <a class="aq-kpi amber" href="{% url 'infrastructure:dashboard' %}">
     <span class="aq-kpi-icon"><i class="bi bi-gear-wide-connected"></i></span>
-    <div class="aq-kpi-body"><div class="aq-kpi-label">Équipements</div><div class="aq-kpi-value">{{ metrics.equipment }}</div><div class="aq-kpi-foot">canalisations et pompes</div></div>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Equipment</div><div class="aq-kpi-value">{{ metrics.equipment }}</div><div class="aq-kpi-foot">pipes and pumps</div></div>
   </a>
   <a class="aq-kpi violet" href="{% url 'sustainability:project_list' %}">
     <span class="aq-kpi-icon"><i class="bi bi-tree"></i></span>
-    <div class="aq-kpi-body"><div class="aq-kpi-label">Projets d'économie</div><div class="aq-kpi-value">{{ metrics.projects }}</div><div class="aq-kpi-foot">planifiés ou en cours</div></div>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Savings projects</div><div class="aq-kpi-value">{{ metrics.projects }}</div><div class="aq-kpi-foot">planned or ongoing</div></div>
   </a>
 </div>
 
 <section class="aq-panel">
-  <div class="aq-panel-head"><h2><i class="bi bi-compass"></i>Piloter la durabilité</h2></div>
+  <div class="aq-panel-head"><h2><i class="bi bi-compass"></i>Manage sustainability</h2></div>
   <div class="aq-actions" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
-    <a class="aq-action" href="{% url 'sustainability:target_list' %}"><i class="bi bi-bullseye"></i>Cibles<span>Objectifs de réduction</span></a>
-    <a class="aq-action" href="{% url 'sustainability:project_list' %}"><i class="bi bi-kanban"></i>Projets<span>Actions d'économie</span></a>
-    <a class="aq-action" href="{% url 'sustainability:benefit_list' %}"><i class="bi bi-graph-up-arrow"></i>Bénéfices mesurés<span>Gains constatés</span></a>
-    <a class="aq-action" href="{% url 'sustainability:audit_list' %}"><i class="bi bi-clipboard-check"></i>Audits<span>Historique des rapports</span></a>
+    <a class="aq-action" href="{% url 'sustainability:target_list' %}"><i class="bi bi-bullseye"></i>Targets<span>Reduction goals</span></a>
+    <a class="aq-action" href="{% url 'sustainability:project_list' %}"><i class="bi bi-kanban"></i>Projects<span>Water-saving actions</span></a>
+    <a class="aq-action" href="{% url 'sustainability:benefit_list' %}"><i class="bi bi-graph-up-arrow"></i>Measured benefits<span>Observed savings</span></a>
+    <a class="aq-action" href="{% url 'sustainability:audit_list' %}"><i class="bi bi-clipboard-check"></i>Audits<span>Report history</span></a>
   </div>
 </section>
 {% endblock %}
