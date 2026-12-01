@@ -1,204 +1,204 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}Tableau de bord IA · AquaMind{% endblock %}
+{% block title %}AI dashboard · AquaMind{% endblock %}
 {% block content %}
 <div class="aq-page-head">
   <div>
-    <div class="aq-crumbs"><a href="/">Accueil</a><i class="bi bi-chevron-right"></i><span>Intelligence artificielle</span></div>
-    <h1>Intelligence artificielle</h1>
-    <p>Ce que prédit chaque modèle, et comment il se compare à une règle simple sur des données qu'il n'a jamais vues.</p>
+    <div class="aq-crumbs"><a href="/">Home</a><i class="bi bi-chevron-right"></i><span>Artificial intelligence</span></div>
+    <h1>Artificial intelligence</h1>
+    <p>What each model predicts, and how it compares with a simple rule on data it has never seen.</p>
   </div>
   <div class="aq-page-actions">
-    <a class="btn btn-outline-primary" href="{% url 'infrastructure:ml_overview' %}"><i class="bi bi-list-check"></i>Détail des modèles</a>
+    <a class="btn btn-outline-primary" href="{% url 'infrastructure:ml_overview' %}"><i class="bi bi-list-check"></i>Model details</a>
     {% if user.is_staff %}
     <form method="post" action="{% url 'infrastructure:ml_check' %}" class="m-0" data-aq-busy>{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
-      <button class="btn btn-outline-success" title="Teste chaque modèle sur des cas dont la bonne réponse est connue, sans rien modifier"><i class="bi bi-clipboard-check"></i>Vérifier les modèles</button></form>
+      <button class="btn btn-outline-success" title="Tests each model on cases whose right answer is known, without changing anything"><i class="bi bi-clipboard-check"></i>Check the models</button></form>
     {% endif %}
     {% if user.is_superuser %}
     <form method="post" action="{% url 'infrastructure:ml_train' %}" class="m-0" data-aq-busy>{% csrf_token %}<input type="hidden" name="mode" value="full"><input type="hidden" name="next" value="{{ request.get_full_path }}">
-      <button class="btn btn-primary" title="Entraîne le Random Forest et LightGBM puis recalcule tout"><i class="bi bi-cpu"></i>Entraîner les modèles</button></form>
+      <button class="btn btn-primary" title="Trains the Random Forest and LightGBM, then recalculates everything"><i class="bi bi-cpu"></i>Train the models</button></form>
     {% endif %}
   </div>
 </div>
 
 <div class="aq-kpis aq-kpis-stats">
   <div class="aq-kpi {% if kpis.check and not kpis.check.failed %}green{% else %}amber{% endif %}">
-    <div class="aq-kpi-body"><div class="aq-kpi-label">Modèles actifs</div><div class="aq-kpi-value">{{ kpis.active }}<small>/ 4</small></div>
-      <div class="aq-kpi-foot">{% if kpis.check %}{% if kpis.check.failed %}<i class="bi bi-x-circle-fill text-danger"></i> {{ kpis.check.failed }} vérification(s) en échec{% else %}<i class="bi bi-check-circle-fill text-success"></i> vérifiés le {{ kpis.check.ran_at|date:"d/m" }} : {{ kpis.check.passed }} OK{% endif %}{% else %}pas encore vérifiés{% endif %}</div></div>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Active models</div><div class="aq-kpi-value">{{ kpis.active }}<small>/ 4</small></div>
+      <div class="aq-kpi-foot">{% if kpis.check %}{% if kpis.check.failed %}<i class="bi bi-x-circle-fill text-danger"></i> {{ kpis.check.failed }} check(s) failed{% else %}<i class="bi bi-check-circle-fill text-success"></i> checked on {{ kpis.check.ran_at|date:"j M" }}: {{ kpis.check.passed }} passed{% endif %}{% else %}not checked yet{% endif %}</div></div>
   </div>
   <div class="aq-kpi {% if kpis.high_risk %}red alert{% else %}green{% endif %}">
-    <div class="aq-kpi-body"><div class="aq-kpi-label">Risque de panne élevé</div><div class="aq-kpi-value">{{ kpis.high_risk }}<small>/ {{ kpis.equipment }}</small></div>
-      <div class="aq-kpi-foot">équipements à 60 % ou plus sous 30 jours</div></div>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">High failure risk</div><div class="aq-kpi-value">{{ kpis.high_risk }}<small>/ {{ kpis.equipment }}</small></div>
+      <div class="aq-kpi-foot">equipment at 60% or more within 30 days</div></div>
   </div>
   <div class="aq-kpi {% if kpis.alerts %}red alert{% else %}green{% endif %}">
-    <div class="aq-kpi-body"><div class="aq-kpi-label">Fuites possibles en cours</div><div class="aq-kpi-value">{{ kpis.alerts }}</div>
-      <div class="aq-kpi-foot">{% if not kpis.alerts %}aucun dernier relevé signalé{% elif kpis.investigated == kpis.alerts %}incident déjà en investigation{% else %}{{ kpis.investigated }} sur {{ kpis.alerts }} déjà en investigation{% endif %}</div></div>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Possible leaks now</div><div class="aq-kpi-value">{{ kpis.alerts }}</div>
+      <div class="aq-kpi-foot">{% if not kpis.alerts %}no latest reading flagged{% elif kpis.investigated == kpis.alerts %}incident already under investigation{% else %}{{ kpis.investigated }} of {{ kpis.alerts }} already under investigation{% endif %}</div></div>
   </div>
   <div class="aq-kpi blue">
-    <div class="aq-kpi-body"><div class="aq-kpi-label">Erreur de prévision</div>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Forecast error</div>
       {% if kpis.forecast and kpis.forecast.reduction is not None %}
       <div class="aq-kpi-value">−{{ kpis.forecast.reduction }}<small>%</small></div>
-      <div class="aq-kpi-foot">{{ kpis.forecast.mae_model|floatformat:1 }} m³/j contre {{ kpis.forecast.mae_rule|floatformat:1 }} avec la moyenne</div>
+      <div class="aq-kpi-foot">{{ kpis.forecast.mae_model|floatformat:1 }} m³/day vs {{ kpis.forecast.mae_rule|floatformat:1 }} with the average</div>
       {% else %}
-      <div class="aq-kpi-value">—</div><div class="aq-kpi-foot">LightGBM n'est pas activé</div>
+      <div class="aq-kpi-value">—</div><div class="aq-kpi-foot">LightGBM is not active</div>
       {% endif %}</div>
   </div>
   <div class="aq-kpi violet">
-    <div class="aq-kpi-body"><div class="aq-kpi-label">Gain de PuLP</div>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">PuLP gain</div>
       {% if kpis.gain %}
-      <div class="aq-kpi-value">+{{ kpis.gain.m3|floatformat:"0g" }}<small>m³/an</small></div>
-      <div class="aq-kpi-foot">sur un tri simple, à {{ kpis.gain.budget|floatformat:"0g" }} TND</div>
+      <div class="aq-kpi-value">+{{ kpis.gain.m3|floatformat:"0g" }}<small>m³/yr</small></div>
+      <div class="aq-kpi-foot">over a simple ranking, at {{ kpis.gain.budget|floatformat:"0g" }} TND</div>
       {% else %}
-      <div class="aq-kpi-value">—</div><div class="aq-kpi-foot">{% if optimization %}même résultat que le tri simple{% else %}aucun projet à comparer{% endif %}</div>
+      <div class="aq-kpi-value">—</div><div class="aq-kpi-foot">{% if optimization %}same result as the simple ranking{% else %}no project to compare{% endif %}</div>
       {% endif %}</div>
   </div>
 </div>
 
 {# ------------------------------------------------------------------ Random Forest #}
-<h2 class="aq-viz-section" id="risque"><i class="bi bi-activity"></i>Risque de panne à 30 jours <span class="aq-viz-algo">Random Forest</span></h2>
+<h2 class="aq-viz-section" id="risk"><i class="bi bi-activity"></i>30-day failure risk <span class="aq-viz-algo">Random Forest</span></h2>
 <p class="aq-viz-lead">
   {% if risk.active %}
-  Appris sur {{ risk.positives }} pannes passées{% if risk.demo %} (démonstration : moins de 30 pannes){% endif %}.
-  {% if risk.evaluation %}Testé sur les {{ risk.evaluation.test_months }} derniers mois, jamais vus ({{ risk.evaluation.test_positives }} pannes) : AUC <strong>{{ risk.evaluation.auc_model|floatformat:2 }}</strong> pour le modèle, {{ risk.evaluation.auc_rule|floatformat:2 }} pour la règle simple (0,5 = hasard, 1 = parfait).{% endif %}
+  Learned from {{ risk.positives }} past breakdowns{% if risk.demo %} (demo: fewer than 30 breakdowns){% endif %}.
+  {% if risk.evaluation %}Tested on the last {{ risk.evaluation.test_months }} months, never seen ({{ risk.evaluation.test_positives }} breakdowns): AUC <strong>{{ risk.evaluation.auc_model|floatformat:2 }}</strong> for the model, {{ risk.evaluation.auc_rule|floatformat:2 }} for the simple rule (0.5 = chance, 1 = perfect).{% endif %}
   {% else %}
-  Le Random Forest n'est pas entraîné : les risques affichés viennent de la règle de secours (âge, pannes, statut).
+  The Random Forest is not trained: the risks shown come from the fallback rule (age, breakdowns, status).
   {% endif %}
 </p>
 <div class="aq-viz-grid">
   <figure class="aq-viz">
     <div class="aq-viz-head">
-      <div><figcaption class="aq-viz-title">Plus un équipement est vieux et métallique, plus son risque est élevé</figcaption>
-        <div class="aq-viz-sub">Chaque point est un équipement : son âge et son risque de panne dans les 30 jours.</div></div>
-      <button type="button" class="aq-viz-toggle" data-viz-toggle aria-expanded="false">Voir le tableau</button>
+      <div><figcaption class="aq-viz-title">The older and more metallic the equipment, the higher its risk</figcaption>
+        <div class="aq-viz-sub">Each dot is one piece of equipment: its age and its risk of breaking down within 30 days.</div></div>
+      <button type="button" class="aq-viz-toggle" data-viz-toggle aria-expanded="false">See the table</button>
     </div>
-    <div class="aq-viz-canvas tall"><canvas id="chart-risk" role="img" aria-label="Risque de panne à 30 jours selon l'âge de chaque équipement, par type d'équipement"></canvas></div>
+    <div class="aq-viz-canvas tall"><canvas id="chart-risk" role="img" aria-label="30-day failure risk by age of each piece of equipment, by equipment type"></canvas></div>
     <div class="aq-viz-table" hidden>
       <table class="table table-sm align-middle mb-0">
-        <thead><tr><th>Équipement</th><th>Type</th><th>Site</th><th class="text-end">Âge</th><th class="text-end">Risque</th><th>Calculé par</th></tr></thead>
+        <thead><tr><th>Equipment</th><th>Type</th><th>Site</th><th class="text-end">Age</th><th class="text-end">Risk</th><th>Calculated by</th></tr></thead>
         <tbody>{% for r in risk.rows %}
           <tr><td><a class="mono" href="{{ r.url }}">{{ r.ref }}</a></td><td>{{ r.material }}</td><td>{{ r.site }}</td>
-            <td class="text-end">{% if r.age is not None %}{{ r.age|floatformat:1 }} ans{% else %}—{% endif %}</td>
-            <td class="text-end">{% if r.risk is not None %}{{ r.risk|floatformat:0 }} %{% else %}—{% endif %}</td><td>{{ r.source }}</td></tr>
+            <td class="text-end">{% if r.age is not None %}{{ r.age|floatformat:1 }} yrs{% else %}—{% endif %}</td>
+            <td class="text-end">{% if r.risk is not None %}{{ r.risk|floatformat:0 }}%{% else %}—{% endif %}</td><td>{{ r.source }}</td></tr>
         {% endfor %}</tbody>
       </table>
     </div>
   </figure>
   <figure class="aq-viz">
     <div class="aq-viz-head">
-      <div><figcaption class="aq-viz-title">Ce que le modèle regarde le plus</figcaption>
-        <div class="aq-viz-sub">Part de chaque variable dans les décisions du Random Forest.</div></div>
-      {% if risk.importance %}<button type="button" class="aq-viz-toggle" data-viz-toggle aria-expanded="false">Voir le tableau</button>{% endif %}
+      <div><figcaption class="aq-viz-title">What the model looks at most</figcaption>
+        <div class="aq-viz-sub">Share of each variable in the Random Forest's decisions.</div></div>
+      {% if risk.importance %}<button type="button" class="aq-viz-toggle" data-viz-toggle aria-expanded="false">See the table</button>{% endif %}
     </div>
     {% if risk.importance %}
-    <div class="aq-viz-canvas tall"><canvas id="chart-importance" role="img" aria-label="Importance de chaque variable dans le modèle de risque de panne"></canvas></div>
+    <div class="aq-viz-canvas tall"><canvas id="chart-importance" role="img" aria-label="Importance of each variable in the failure risk model"></canvas></div>
     <div class="aq-viz-table" hidden>
       <table class="table table-sm mb-0"><thead><tr><th>Variable</th><th class="text-end">Importance</th></tr></thead>
-        <tbody>{% for f in risk.importance %}<tr><td>{{ f.detail }}</td><td class="text-end">{{ f.value|floatformat:1 }} %</td></tr>{% endfor %}</tbody></table>
+        <tbody>{% for f in risk.importance %}<tr><td>{{ f.detail }}</td><td class="text-end">{{ f.value|floatformat:1 }}%</td></tr>{% endfor %}</tbody></table>
     </div>
     {% else %}
-    <div class="aq-empty"><i class="bi bi-cpu"></i>Disponible après l'entraînement du Random Forest.</div>
+    <div class="aq-empty"><i class="bi bi-cpu"></i>Available once the Random Forest is trained.</div>
     {% endif %}
   </figure>
 </div>
 
-{# ------------------------------------------------------------------ Consommation #}
-<h2 class="aq-viz-section" id="consommation"><i class="bi bi-droplet-half"></i>Consommation : fuites et prévisions <span class="aq-viz-algo">Isolation Forest · LightGBM</span></h2>
+{# ------------------------------------------------------------------ Consumption #}
+<h2 class="aq-viz-section" id="consumption"><i class="bi bi-droplet-half"></i>Consumption: leaks and forecasts <span class="aq-viz-algo">Isolation Forest · LightGBM</span></h2>
 {% if meter %}
-<form method="get" action="{% url 'infrastructure:ml_dashboard' %}#consommation" class="aq-viz-filters">
-  <label for="compteur" class="small text-body-secondary">Compteur</label>
-  <select id="compteur" name="compteur" class="form-select form-select-sm" data-autosubmit>
-    {% for c in meter.choices %}<option value="{{ c.id }}"{% if c.id == meter.meter.id %} selected{% endif %}>{{ c.label }}{% if c.alert %} · alerte de fuite{% endif %}</option>{% endfor %}
+<form method="get" action="{% url 'infrastructure:ml_dashboard' %}#consumption" class="aq-viz-filters">
+  <label for="meter" class="small text-body-secondary">Meter</label>
+  <select id="meter" name="meter" class="form-select form-select-sm" data-autosubmit>
+    {% for c in meter.choices %}<option value="{{ c.id }}"{% if c.id == meter.meter.id %} selected{% endif %}>{{ c.label }}{% if c.alert %} · leak alert{% endif %}</option>{% endfor %}
   </select>
-  <button class="btn btn-sm btn-outline-primary" type="submit">Afficher</button>
-  <a class="small" href="{{ meter.meter.url }}">Fiche du compteur</a>
+  <button class="btn btn-sm btn-outline-primary" type="submit">Show</button>
+  <a class="small" href="{{ meter.meter.url }}">Meter page</a>
 </form>
 <div class="aq-viz-grid">
   <figure class="aq-viz aq-viz-wide">
     <div class="aq-viz-head">
-      <div><figcaption class="aq-viz-title">{{ meter.meter.serial }} : consommation mesurée et consommation attendue</figcaption>
-        <div class="aq-viz-sub">{{ meter.meter.zone }} · {{ meter.meter.site }}. L'Isolation Forest signale un relevé atypique et au moins 30 % au-dessus de l'attendu (même mois des autres années). {% if meter.flagged %}{{ meter.flagged }} relevé(s) signalé(s).{% else %}Aucun relevé signalé.{% endif %}</div></div>
-      <button type="button" class="aq-viz-toggle" data-viz-toggle aria-expanded="false">Voir le tableau</button>
+      <div><figcaption class="aq-viz-title">{{ meter.meter.serial }}: measured and expected consumption</figcaption>
+        <div class="aq-viz-sub">{{ meter.meter.zone }} · {{ meter.meter.site }}. The Isolation Forest flags a reading that is unusual and at least 30% above the expected level (same month in other years). {% if meter.flagged %}{{ meter.flagged }} reading(s) flagged.{% else %}No reading flagged.{% endif %}</div></div>
+      <button type="button" class="aq-viz-toggle" data-viz-toggle aria-expanded="false">See the table</button>
     </div>
-    <div class="aq-viz-canvas"><canvas id="chart-leaks" role="img" aria-label="Consommation mesurée et attendue du compteur {{ meter.meter.serial }}, avec les fuites possibles"></canvas></div>
+    <div class="aq-viz-canvas"><canvas id="chart-leaks" role="img" aria-label="Measured and expected consumption of meter {{ meter.meter.serial }}, with the possible leaks"></canvas></div>
     <div class="aq-viz-table" hidden>
       <table class="table table-sm align-middle mb-0">
-        <thead><tr><th>Mois consommé</th><th>Relevé du</th><th class="text-end">Volume</th><th class="text-end">Mesuré</th><th class="text-end">Attendu</th><th class="text-end">Écart</th><th>Analyse</th></tr></thead>
+        <thead><tr><th>Month used</th><th>Reading on</th><th class="text-end">Volume</th><th class="text-end">Measured</th><th class="text-end">Expected</th><th class="text-end">Gap</th><th>Result</th></tr></thead>
         <tbody>{% for p in meter.periods reversed %}
           <tr{% if p.flag %} class="table-danger"{% endif %}><td>{{ p.label }}</td><td>{{ p.date }}</td><td class="text-end">{{ p.volume|floatformat:0 }} m³</td>
-            <td class="text-end">{{ p.rate|floatformat:1 }} m³/j</td><td class="text-end">{{ p.expected|floatformat:1 }} m³/j</td>
-            <td class="text-end">{% if p.gap is not None %}{% if p.gap > 0 %}+{% endif %}{{ p.gap }} %{% else %}—{% endif %}</td>
-            <td>{% if p.flag %}<i class="bi bi-exclamation-triangle-fill text-danger"></i> Fuite possible{% else %}normal{% endif %}</td></tr>
+            <td class="text-end">{{ p.rate|floatformat:1 }} m³/day</td><td class="text-end">{{ p.expected|floatformat:1 }} m³/day</td>
+            <td class="text-end">{% if p.gap is not None %}{% if p.gap > 0 %}+{% endif %}{{ p.gap }}%{% else %}—{% endif %}</td>
+            <td>{% if p.flag %}<i class="bi bi-exclamation-triangle-fill text-danger"></i> Possible leak{% else %}normal{% endif %}</td></tr>
         {% endfor %}</tbody>
       </table>
     </div>
   </figure>
   <figure class="aq-viz">
     <div class="aq-viz-head">
-      <div><figcaption class="aq-viz-title">Prévision LightGBM sur des mois qu'il n'a jamais vus</figcaption>
-        <div class="aq-viz-sub">{% if meter.forecast.tests %}Les {{ meter.forecast.tests|length }} derniers mois ont été cachés au modèle pendant son test : ses prévisions, celles de la moyenne simple, et la réalité.{% else %}Pas de mois de test pour ce compteur : LightGBM n'est pas activé, ou le compteur n'a pas assez d'historique.{% endif %}{% if meter.forecast.next %} En pointillés, les {{ meter.forecast.next.days }} prochains jours : <strong>{{ meter.forecast.next.volume|floatformat:"0g" }} m³</strong> prévus{% if not meter.forecast.next.ml %} (moyenne simple){% endif %}.{% endif %}</div></div>
-      <button type="button" class="aq-viz-toggle" data-viz-toggle aria-expanded="false">Voir le tableau</button>
+      <div><figcaption class="aq-viz-title">LightGBM forecast on months it has never seen</figcaption>
+        <div class="aq-viz-sub">{% if meter.forecast.tests %}The last {{ meter.forecast.tests|length }} months were hidden from the model during its test: its forecasts, those of the simple average, and what really happened.{% else %}No test month for this meter: LightGBM is not active, or the meter does not have enough history.{% endif %}{% if meter.forecast.next %} Dotted: the next {{ meter.forecast.next.days }} days, <strong>{{ meter.forecast.next.volume|floatformat:"0g" }} m³</strong> forecast{% if not meter.forecast.next.ml %} (simple average){% endif %}.{% endif %}</div></div>
+      <button type="button" class="aq-viz-toggle" data-viz-toggle aria-expanded="false">See the table</button>
     </div>
-    <div class="aq-viz-canvas tall"><canvas id="chart-forecast" role="img" aria-label="Consommation mesurée et prévue du compteur {{ meter.meter.serial }}"></canvas></div>
+    <div class="aq-viz-canvas tall"><canvas id="chart-forecast" role="img" aria-label="Measured and forecast consumption of meter {{ meter.meter.serial }}"></canvas></div>
     <div class="aq-viz-table" hidden>
       <table class="table table-sm mb-0">
-        <thead><tr><th>Mois</th><th class="text-end">Mesuré</th><th class="text-end">LightGBM</th><th class="text-end">Moyenne simple</th></tr></thead>
+        <thead><tr><th>Month</th><th class="text-end">Measured</th><th class="text-end">LightGBM</th><th class="text-end">Simple average</th></tr></thead>
         <tbody>{% for t in meter.forecast.tests %}
-          <tr><td>{{ t.label }}</td><td class="text-end">{{ t.actual|floatformat:1 }} m³/j</td><td class="text-end">{{ t.model|floatformat:1 }} m³/j</td><td class="text-end">{{ t.rule|floatformat:1 }} m³/j</td></tr>
+          <tr><td>{{ t.label }}</td><td class="text-end">{{ t.actual|floatformat:1 }} m³/day</td><td class="text-end">{{ t.model|floatformat:1 }} m³/day</td><td class="text-end">{{ t.rule|floatformat:1 }} m³/day</td></tr>
         {% endfor %}
-        {% if meter.forecast.next %}<tr><td>{{ meter.forecast.next.label }} (prévision)</td><td class="text-end">—</td>
-          <td class="text-end" colspan="2">{{ meter.forecast.next.rate|floatformat:1 }} m³/j, soit {{ meter.forecast.next.volume|floatformat:"0g" }} m³ en {{ meter.forecast.next.days }} jours ({% if meter.forecast.next.ml %}LightGBM{% else %}moyenne simple{% endif %})</td></tr>{% endif %}
+        {% if meter.forecast.next %}<tr><td>{{ meter.forecast.next.label }} (forecast)</td><td class="text-end">—</td>
+          <td class="text-end" colspan="2">{{ meter.forecast.next.rate|floatformat:1 }} m³/day, i.e. {{ meter.forecast.next.volume|floatformat:"0g" }} m³ in {{ meter.forecast.next.days }} days ({% if meter.forecast.next.ml %}LightGBM{% else %}simple average{% endif %})</td></tr>{% endif %}
         </tbody>
       </table>
     </div>
   </figure>
   <figure class="aq-viz">
     <div class="aq-viz-head">
-      <div><figcaption class="aq-viz-title">Erreur de prévision par compteur, sur les mois de test</figcaption>
-        <div class="aq-viz-sub">{% if errors %}LightGBM se trompe moins que la moyenne simple sur {{ errors.better }} compteur(s) sur {{ errors.rows|length }}.{% else %}Disponible quand LightGBM est activé.{% endif %}</div></div>
-      {% if errors %}<button type="button" class="aq-viz-toggle" data-viz-toggle aria-expanded="false">Voir le tableau</button>{% endif %}
+      <div><figcaption class="aq-viz-title">Forecast error by meter, on the test months</figcaption>
+        <div class="aq-viz-sub">{% if errors %}LightGBM makes smaller errors than the simple average on {{ errors.better }} meter(s) out of {{ errors.rows|length }}.{% else %}Available when LightGBM is active.{% endif %}</div></div>
+      {% if errors %}<button type="button" class="aq-viz-toggle" data-viz-toggle aria-expanded="false">See the table</button>{% endif %}
     </div>
     {% if errors %}
-    <div class="aq-viz-canvas" data-rows="{{ errors.rows|length }}"><canvas id="chart-errors" role="img" aria-label="Erreur moyenne de prévision par compteur : LightGBM contre la moyenne simple"></canvas></div>
+    <div class="aq-viz-canvas" data-rows="{{ errors.rows|length }}"><canvas id="chart-errors" role="img" aria-label="Mean forecast error by meter: LightGBM vs the simple average"></canvas></div>
     <div class="aq-viz-table" hidden>
-      <table class="table table-sm mb-0"><thead><tr><th>Compteur</th><th class="text-end">LightGBM</th><th class="text-end">Moyenne simple</th></tr></thead>
-        <tbody>{% for r in errors.rows %}<tr><td class="mono">{{ r.meter }}</td><td class="text-end">{{ r.model|floatformat:1 }} %</td><td class="text-end">{{ r.rule|floatformat:1 }} %</td></tr>{% endfor %}</tbody></table>
+      <table class="table table-sm mb-0"><thead><tr><th>Meter</th><th class="text-end">LightGBM</th><th class="text-end">Simple average</th></tr></thead>
+        <tbody>{% for r in errors.rows %}<tr><td class="mono">{{ r.meter }}</td><td class="text-end">{{ r.model|floatformat:1 }}%</td><td class="text-end">{{ r.rule|floatformat:1 }}%</td></tr>{% endfor %}</tbody></table>
     </div>
     {% else %}
-    <div class="aq-empty"><i class="bi bi-graph-up-arrow"></i>Entraînez les modèles pour comparer LightGBM à la moyenne simple.</div>
+    <div class="aq-empty"><i class="bi bi-graph-up-arrow"></i>Train the models to compare LightGBM with the simple average.</div>
     {% endif %}
   </figure>
 </div>
 {% else %}
-<div class="aq-panel"><div class="aq-empty"><i class="bi bi-speedometer2"></i>Aucun compteur avec des relevés pour l'instant.</div></div>
+<div class="aq-panel"><div class="aq-empty"><i class="bi bi-speedometer2"></i>No meter with readings yet.</div></div>
 {% endif %}
 
 {# ------------------------------------------------------------------ PuLP #}
-<h2 class="aq-viz-section" id="optimisation"><i class="bi bi-diagram-3"></i>Choix des projets sous budget <span class="aq-viz-algo">PuLP</span></h2>
+<h2 class="aq-viz-section" id="optimization"><i class="bi bi-diagram-3"></i>Choosing projects within a budget <span class="aq-viz-algo">PuLP</span></h2>
 {% if optimization %}
 <div class="aq-viz-grid">
   <figure class="aq-viz aq-viz-wide">
     <div class="aq-viz-head">
-      <div><figcaption class="aq-viz-title">À budget égal, PuLP économise au moins autant d'eau qu'un tri simple, souvent plus</figcaption>
-        <div class="aq-viz-sub">{{ optimization.projects }} projets proposés, approuvés ou en cours, tous sites confondus. Tri simple : le meilleur rapport m³/TND d'abord.{% if optimization.solver != "PuLP" %} PuLP n'est pas installé : seul le tri simple est calculé.{% endif %}</div></div>
-      <button type="button" class="aq-viz-toggle" data-viz-toggle aria-expanded="false">Voir le tableau</button>
+      <div><figcaption class="aq-viz-title">For the same budget, PuLP saves at least as much water as a simple ranking, often more</figcaption>
+        <div class="aq-viz-sub">{{ optimization.projects }} proposed, approved or ongoing projects, across all sites. Simple ranking: best m³/TND ratio first.{% if optimization.solver != "PuLP" %} PuLP is not installed: only the simple ranking is calculated.{% endif %}</div></div>
+      <button type="button" class="aq-viz-toggle" data-viz-toggle aria-expanded="false">See the table</button>
     </div>
-    <div class="aq-viz-canvas"><canvas id="chart-optimization" role="img" aria-label="Eau économisée selon le budget : PuLP contre un tri simple"></canvas></div>
+    <div class="aq-viz-canvas"><canvas id="chart-optimization" role="img" aria-label="Water saved by budget: PuLP vs a simple ranking"></canvas></div>
     <div class="aq-viz-table" hidden>
-      <table class="table table-sm mb-0"><thead><tr><th class="text-end">Budget</th><th class="text-end">PuLP</th><th class="text-end">Tri simple</th><th class="text-end">Gain</th></tr></thead>
-        <tbody>{% for p in optimization.points %}<tr><td class="text-end">{{ p.budget|floatformat:"0g" }} TND</td><td class="text-end">{{ p.best|floatformat:"0g" }} m³/an</td>
-          <td class="text-end">{{ p.greedy|floatformat:"0g" }} m³/an</td><td class="text-end">{% if p.gain > 0 %}+{{ p.gain|floatformat:"0g" }} m³/an{% else %}={% endif %}</td></tr>{% endfor %}</tbody></table>
+      <table class="table table-sm mb-0"><thead><tr><th class="text-end">Budget</th><th class="text-end">PuLP</th><th class="text-end">Simple ranking</th><th class="text-end">Gain</th></tr></thead>
+        <tbody>{% for p in optimization.points %}<tr><td class="text-end">{{ p.budget|floatformat:"0g" }} TND</td><td class="text-end">{{ p.best|floatformat:"0g" }} m³/yr</td>
+          <td class="text-end">{{ p.greedy|floatformat:"0g" }} m³/yr</td><td class="text-end">{% if p.gain > 0 %}+{{ p.gain|floatformat:"0g" }} m³/yr{% else %}={% endif %}</td></tr>{% endfor %}</tbody></table>
     </div>
   </figure>
 </div>
 {% else %}
-<div class="aq-panel"><div class="aq-empty"><i class="bi bi-kanban"></i>Aucun projet proposé, approuvé ou en cours à comparer.</div></div>
+<div class="aq-panel"><div class="aq-empty"><i class="bi bi-kanban"></i>No proposed, approved or ongoing project to compare.</div></div>
 {% endif %}
 
-<p class="small text-body-secondary mt-4 mb-0"><i class="bi bi-info-circle me-1"></i>Données de démonstration : consommations du site TEK-UP estimées, historique d'interventions simulé sur trois ans.</p>
+<p class="small text-body-secondary mt-4 mb-0"><i class="bi bi-info-circle me-1"></i>Demo data: TEK-UP site consumption is estimated, and the work order history is simulated over three years.</p>
 
 {{ chart_data|json_script:"ml-dashboard-data" }}
 {% endblock %}
 {% block extra_js %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="{% static 'infrastructure/ml_dashboard.js' %}?v=6"></script>
+<script src="{% static 'infrastructure/ml_dashboard.js' %}?v=8"></script>
 {% endblock %}

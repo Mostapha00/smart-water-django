@@ -33,12 +33,12 @@ def open_leak_incident(reading, rate_m3_day, usual_m3_day):
         meter=meter,
         trigger_reading=reading,
         description=(
-            f"Fuite possible détectée automatiquement sur le compteur {meter.serial_number} "
-            f"({meter.zone}) : {rate_m3_day:.2f} m³/jour au relevé du {reading.recorded_at:%d/%m/%Y}, "
-            f"pour {usual_m3_day:.2f} m³/jour habituellement. À vérifier sur place."
+            f"Possible leak detected automatically on meter {meter.serial_number} "
+            f"({meter.zone}): {rate_m3_day:.2f} m³/day at the reading of {reading.recorded_at:%d/%m/%Y}, "
+            f"against {usual_m3_day:.2f} m³/day usually. To be checked on site."
         ),
         trigger_evidence={
-            "source": "detection_fuites",
+            "source": "leak_detection",
             "reading_id": reading.pk,
             "recorded_at": reading.recorded_at.isoformat(),
             "index_m3": str(reading.index_m3),
@@ -63,12 +63,12 @@ def open_quality_incident(test, matched_rules):
         trigger_test=test,
         rule=rule,
         description=(
-            f"Analyse d'eau non conforme ({test.zone}, {test.sampled_at:%d/%m/%Y}) : "
+            f"Non-compliant water test ({test.zone}, {test.sampled_at:%d/%m/%Y}): "
             + ", ".join(f"{r.name} ({r.parameter} {r.operator} {r.threshold})" for r in critical)
-            + ". Confirmation par le laboratoire nécessaire."
+            + ". Laboratory confirmation needed."
         ),
         trigger_evidence={
-            "source": "analyse_qualite",
+            "source": "quality_test",
             "test_id": test.pk,
             "measurements": {p: (str(getattr(test, p)) if getattr(test, p) is not None else None)
                              for p in ("ph", "turbidity_ntu", "chlorine_mg_l", "conductivity_us_cm", "potability_probability")},

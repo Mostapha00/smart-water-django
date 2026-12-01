@@ -83,13 +83,13 @@ class SignUpTests(TestCase):
     def test_page_renders_for_visitors(self):
         response = self.client.get(reverse("signup"))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Créer un compte")
+        self.assertContains(response, "Create an account")
         self.assertContains(response, reverse("login"))
 
     def test_signup_creates_a_read_only_account_and_logs_in(self):
         response = self.client.post(reverse("signup"), VALID, follow=True)
         self.assertRedirects(response, reverse("home"))
-        self.assertContains(response, "Bienvenue Amira")
+        self.assertContains(response, "Welcome Amira")
         user = User.objects.get(username="amira")
         self.assertEqual(user.email, "amira.trabelsi@example.tn")
         self.assertTrue(user.check_password("Eau-Potable-2026!"))
@@ -105,7 +105,7 @@ class SignUpTests(TestCase):
         User.objects.create_user("other", "amira.trabelsi@example.tn", "x-Pass-12345")
         response = self.client.post(reverse("signup"), VALID)
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "déjà cette adresse")
+        self.assertContains(response, "already uses this email address")
         self.assertFalse(User.objects.filter(username="amira").exists())
 
     def test_duplicate_username_is_rejected(self):
@@ -152,7 +152,7 @@ class LoginLogoutTests(TestCase):
     def test_wrong_password_shows_an_error(self):
         response = self.client.post(reverse("login"), {"username": "sami", "password": "wrong"})
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Identifiant ou mot de passe incorrect")
+        self.assertContains(response, "Wrong username or password")
         self.assertNotIn("_auth_user_id", self.client.session)
 
     def test_logged_in_user_is_redirected_away_from_login(self):

@@ -35,18 +35,18 @@ class ConservationTarget(models.Model):
 
 class SustainabilityProject(models.Model):
     class ProjectType(models.TextChoices):
-        RETROFIT = "retrofit", "Réfection de réseau"
-        GREYWATER = "greywater", "Recyclage eaux grises"
-        RAINWATER = "rainwater", "Récupération eaux pluviales"
-        LOW_FLOW = "low_flow", "Équipements bas débit"
-        OTHER = "other", "Autre"
+        RETROFIT = "retrofit", "Network renovation"
+        GREYWATER = "greywater", "Greywater recycling"
+        RAINWATER = "rainwater", "Rainwater harvesting"
+        LOW_FLOW = "low_flow", "Low-flow fixtures"
+        OTHER = "other", "Other"
 
     class Status(models.TextChoices):
-        PROPOSED = "proposed", "Proposé"
-        APPROVED = "approved", "Approuvé"
-        IN_PROGRESS = "in_progress", "En cours"
-        COMPLETED = "completed", "Terminé"
-        CANCELLED = "cancelled", "Annulé"
+        PROPOSED = "proposed", "Proposed"
+        APPROVED = "approved", "Approved"
+        IN_PROGRESS = "in_progress", "In progress"
+        COMPLETED = "completed", "Completed"
+        CANCELLED = "cancelled", "Cancelled"
 
     site = models.ForeignKey("infrastructure.Site", on_delete=models.CASCADE, related_name="sustainability_projects")
     name = models.CharField(max_length=160)
@@ -113,7 +113,7 @@ class OptimizationRun(models.Model):
         ordering = ["-created_at"]
 
     def __str__(self):
-        return f"Optimisation {self.created_at:%Y-%m-%d %H:%M}"
+        return f"Optimization {self.created_at:%Y-%m-%d %H:%M}"
 
     def get_absolute_url(self):
         return reverse("sustainability:optimization_detail", args=[self.pk])

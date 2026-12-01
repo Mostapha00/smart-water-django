@@ -4,4 +4,4 @@ from django.apps import AppConfig
 class InfrastructureConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "infrastructure"
-    verbose_name = "Réseau & équipements (Student 1)"
+    verbose_name = "Network & equipment (Student 1)"

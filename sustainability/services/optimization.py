@@ -15,7 +15,7 @@ def _pulp_selection(projects, budget):
     try:
         import pulp
     except ImportError:
-        logger.warning("PuLP n'est pas installé (requirements.txt) : sélection gloutonne utilisée.")
+        logger.warning("PuLP is not installed (requirements.txt): greedy selection used.")
         return None
     try:
         problem = pulp.LpProblem("water_savings", pulp.LpMaximize)
@@ -24,11 +24,11 @@ def _pulp_selection(projects, budget):
         problem += pulp.lpSum(float(p.budget_tnd) * v for p, v in zip(projects, variables)) <= float(budget)
         problem.solve(pulp.PULP_CBC_CMD(msg=False))
     except pulp.PulpError:
-        logger.exception("PuLP a échoué : sélection gloutonne utilisée.")
+        logger.exception("PuLP failed: greedy selection used.")
         return None
     status = pulp.LpStatus[problem.status]
     if status != "Optimal":
-        logger.warning("PuLP n'a pas trouvé de solution optimale (%s) : sélection gloutonne utilisée.", status)
+        logger.warning("PuLP found no optimal solution (%s): greedy selection used.", status)
         return None
     return [p for p, v in zip(projects, variables) if v.value() and v.value() > 0.5]
 

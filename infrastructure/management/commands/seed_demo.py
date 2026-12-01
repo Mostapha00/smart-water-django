@@ -28,10 +28,10 @@ def aware(d: date, hour: int = 9):
 
 
 class Command(BaseCommand):
-    help = "Crée le site de démonstration « École primaire Ennour »."
+    help = "Creates the demo site \"Ennour Primary School\"."
 
     def add_arguments(self, parser):
-        parser.add_argument("--reset", action="store_true", help="Supprime le site de démo avant de le recréer.")
+        parser.add_argument("--reset", action="store_true", help="Deletes the demo site before recreating it.")
 
     @transaction.atomic
     def handle(self, *args, **opts):
@@ -48,27 +48,27 @@ class Command(BaseCommand):
                 WaterPump.objects.filter(zone__site=site).delete()
                 site.delete()
                 if opts["verbosity"]:
-                    self.stdout.write("Ancienne démo supprimée.")
+                    self.stdout.write("Previous demo deleted.")
 
-        tarek, _ = NetworkTechnician.objects.get_or_create(
+        tarek, _ = NetworkTechnician.objects.update_or_create(
             staff_id="TEC-001",
-            defaults={"name": "Ben Salah", "first_name": "Tarek", "email": "tarek.bensalah@example.tn", "specialty": "Plomberie réseau"},
+            defaults={"name": "Ben Salah", "first_name": "Tarek", "email": "tarek.bensalah@example.tn", "specialty": "Network plumbing"},
         )
-        sana, _ = NetworkTechnician.objects.get_or_create(
+        sana, _ = NetworkTechnician.objects.update_or_create(
             staff_id="TEC-002",
-            defaults={"name": "Jlassi", "first_name": "Sana", "email": "sana.jlassi@example.tn", "specialty": "Pompage"},
+            defaults={"name": "Jlassi", "first_name": "Sana", "email": "sana.jlassi@example.tn", "specialty": "Pumping"},
         )
 
         site, _ = Site.objects.update_or_create(
             code=SITE_CODE,
-            defaults={"name": "École primaire Ennour", "site_type": Site.SiteType.SCHOOL,
+            defaults={"name": "Ennour Primary School", "site_type": Site.SiteType.SCHOOL,
                       "governorate": "La Manouba", "address": "Rue des Jasmins, Den Den"},
         )
         zones = {}
         for code, name, usage, pressure, kind, floors in [
-            ("Z-01", "Bloc pédagogique", "Sanitaires", "2.8", "building", 2),
-            ("Z-02", "Cantine", "Cuisine", "3.0", "building", 1),
-            ("Z-03", "Jardin", "Irrigation", "2.2", "garden", 1),
+            ("Z-01", "Teaching block", "Toilets", "2.8", "building", 2),
+            ("Z-02", "Canteen", "Kitchen", "3.0", "building", 1),
+            ("Z-03", "Garden", "Irrigation", "2.2", "garden", 1),
         ]:
             zones[code], _ = WaterZone.objects.update_or_create(
                 site=site, code=code,
@@ -77,11 +77,12 @@ class Command(BaseCommand):
 
         pipes = {}
         for ref, zone, inst, status, material, length, diam, main in [
-            ("CND-001", "Z-01", date(2015, 9, 1), "en_service", "PEHD", "42", 63, True),
-            ("CND-002", "Z-01", date(2015, 9, 1), "en_service", "PVC", "25", 40, False),
-            ("CND-003", "Z-02", date(1998, 3, 10), "a_surveiller", "Acier galvanisé", "18", 32, False),
-            ("CND-004", "Z-03", date(2009, 4, 22), "en_service", "PEHD", "30", 50, False),
+            ("PIP-001", "Z-01", date(2015, 9, 1), "en_service", "HDPE", "42", 63, True),
+            ("PIP-002", "Z-01", date(2015, 9, 1), "en_service", "PVC", "25", 40, False),
+            ("PIP-003", "Z-02", date(1998, 3, 10), "a_surveiller", "Galvanized steel", "18", 32, False),
+            ("PIP-004", "Z-03", date(2009, 4, 22), "en_service", "HDPE", "30", 50, False),
         ]:
+            WaterPipe.objects.filter(reference=ref.replace("PIP-", "CND-")).update(reference=ref)  # former French code
             pipes[ref], _ = WaterPipe.objects.update_or_create(
                 reference=ref,
                 defaults={"zone": zones[zone], "installation_date": inst, "status": status, "material": material,
@@ -103,12 +104,12 @@ class Command(BaseCommand):
             year = today.year
             MaintenanceWork.objects.create(technician=tarek, pump=pumps["PMP-01"], maintenance_type="preventive",
                                            scheduled_at=aware(date(year, 4, 9)), completed_at=aware(date(year, 4, 9), 15),
-                                           cost_tnd=Decimal("180"), work_summary="Contrôle annuel, remplacement du joint.")
-            MaintenanceWork.objects.create(technician=tarek, pipe=pipes["CND-003"], maintenance_type="corrective",
+                                           cost_tnd=Decimal("180"), work_summary="Annual check, seal replaced.")
+            MaintenanceWork.objects.create(technician=tarek, pipe=pipes["PIP-003"], maintenance_type="corrective",
                                            scheduled_at=aware(date(year, 6, 2)), completed_at=aware(date(year, 6, 3), 12),
-                                           cost_tnd=Decimal("420"), work_summary="Reprise d'un raccord corrodé.")
+                                           cost_tnd=Decimal("420"), work_summary="Corroded fitting repaired.")
             MaintenanceWork.objects.create(technician=sana, pump=pumps["PMP-02"], maintenance_type="corrective",
-                                           scheduled_at=aware(today), work_summary="Le moteur ne démarre plus.")
+                                           scheduled_at=aware(today), work_summary="The motor no longer starts.")
 
         for eq in list(pipes.values()) + list(pumps.values()):
             eq.predict_failure_30d()
@@ -149,46 +150,48 @@ class Command(BaseCommand):
         )
         bill.calculate_amounts()
 
+        AlertRule.objects.filter(name="Turbidité élevée - démonstration").update(name="High turbidity - demo")  # ancienne règle
         rule, _ = AlertRule.objects.update_or_create(
-            name="Turbidité élevée - démonstration",
+            name="High turbidity - demo",
             defaults={"version_code": "demo-1", "parameter": "turbidity_ntu", "operator": "gt",
                       "threshold": Decimal("5"), "unit": "NTU", "severity": "critical",
-                      "source_reference": "Référence démonstration", "active": True},
+                      "source_reference": "Demo reference", "active": True},
         )
         quality_test, _ = WaterQualityTest.objects.update_or_create(
             zone=zones["Z-02"], sampled_at=aware(date(2026, 3, 10)),
-            defaults={"laboratory": "Laboratoire municipal", "ph": Decimal("7.2"),
+            defaults={"laboratory": "Municipal laboratory", "ph": Decimal("7.2"),
                       "turbidity_ntu": Decimal("8.5"), "chlorine_mg_l": Decimal("0.3"),
                       "conductivity_us_cm": Decimal("620")},
         )
         quality_test.classify_potability()
+        LeakIncident.objects.filter(reference="FUI-ENNOUR-001").update(reference="LEAK-ENNOUR-001")  # former French reference
         incident, _ = LeakIncident.objects.update_or_create(
-            reference="FUI-ENNOUR-001",
+            reference="LEAK-ENNOUR-001",
             defaults={"meter": meters["MTR-ENNOUR-002"], "trigger_test": quality_test, "rule": rule,
-                      "technician": tarek, "suspected_pipe": pipes["CND-003"],
-                      "status": "investigation", "description": "Baisse de qualité et suspicion sur le raccord de la cantine.",
+                      "technician": tarek, "suspected_pipe": pipes["PIP-003"],
+                      "status": "investigation", "description": "Water quality dropped; the canteen fitting is suspected.",
                       "trigger_evidence": {"turbidity_ntu": "8.5", "threshold": "5"}},
         )
         incident.assess_incident()
 
         ConservationTarget.objects.update_or_create(
             site=site,
-            name="Réduction annuelle de l'école",
+            name="School annual reduction",
             defaults={
                 "period_start": date(2026, 1, 1),
                 "period_end": date(2026, 12, 31),
                 "baseline_m3": Decimal("1200"),
                 "target_reduction_percent": Decimal("15"),
-                "department": "Direction de l'école",
-                "notes": "Objectif de démonstration basé sur les relevés des compteurs.",
+                "department": "School management",
+                "notes": "Demo target based on the meter readings.",
             },
         )
         project, _ = SustainabilityProject.objects.update_or_create(
             site=site,
-            name="Réparation du raccord cantine",
+            name="Canteen fitting repair",
             defaults={
                 "project_type": SustainabilityProject.ProjectType.RETROFIT,
-                "description": "Remplacement du raccord identifié lors de l'analyse de fuite.",
+                "description": "Replacement of the fitting found during the leak investigation.",
                 "budget_tnd": Decimal("850"),
                 "expected_savings_m3": Decimal("180"),
                 "expected_annual_savings_tnd": Decimal("225"),
@@ -204,7 +207,7 @@ class Command(BaseCommand):
                 "measured_savings_m3": Decimal("42"),
                 "measured_savings_tnd": Decimal("52.5"),
                 "verified": True,
-                "evidence": "Comparaison des index avant/après intervention.",
+                "evidence": "Comparison of the meter indexes before and after the work order.",
             },
         )
         OptimizationRun.objects.update_or_create(
@@ -231,5 +234,5 @@ class Command(BaseCommand):
 
         if opts["verbosity"]:
             self.stdout.write(self.style.SUCCESS(
-                f"Démo prête : {site} — {len(zones)} zones, {len(pipes)} canalisations, {len(pumps)} pompes."
+                f"Demo ready: {site} — {len(zones)} zones, {len(pipes)} pipes, {len(pumps)} pumps."
             ))

@@ -1,9 +1,9 @@
 /*
- * Maquette 3D d'un Site — module infrastructure (Student 1).
+ * 3D view of a Site — infrastructure module (Student 1).
  *
- * Lit le JSON de la vue site_maquette_json (voir docs/CONTRAT_JSON.md) et dessine :
- * zones, canalisations souterraines, pompes, compteurs (Student 2), fuites (Student 3).
- * Dépendances : Three.js r128 + OrbitControls (chargés par le template).
+ * Reads the JSON of the site_maquette_json view (see docs/CONTRAT_JSON.md) and draws:
+ * zones, underground pipes, pumps, meters (Student 2), leaks (Student 3).
+ * Dependencies: Three.js r128 + OrbitControls (loaded by the template).
  */
 (function () {
   "use strict";
@@ -12,17 +12,17 @@
   if (!root) return;
 
   const STATUS = {
-    en_service: { label: "En service", tone: "ok" },
-    a_surveiller: { label: "À surveiller", tone: "warn" },
-    en_panne: { label: "En panne", tone: "crit" },
-    hors_service: { label: "Hors service", tone: "none" }
+    en_service: { label: "In service", tone: "ok" },
+    a_surveiller: { label: "Under watch", tone: "warn" },
+    en_panne: { label: "Broken down", tone: "crit" },
+    hors_service: { label: "Out of service", tone: "none" }
   };
-  const MW_TYPE = { preventive: "Préventive", corrective: "Corrective" };
+  const MW_TYPE = { preventive: "Preventive", corrective: "Corrective" };
   const TONE_RANK = { none: -1, ok: 0, warn: 1, crit: 2 };
   const riskTone = r => r == null ? "none" : r < 0.3 ? "ok" : r < 0.6 ? "warn" : "crit";
-  const fmtDate = d => d ? new Date(d + "T00:00:00").toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : "Aucune";
-  const fmtMonth = d => new Date(d + "T00:00:00").toLocaleDateString("fr-FR", { month: "short" });
-  const pct = r => r == null ? "non calculé" : Math.round(r * 100) + " %";
+  const fmtDate = d => d ? new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "None";
+  const fmtMonth = d => new Date(d + "T00:00:00").toLocaleDateString("en-GB", { month: "short" });
+  const pct = r => r == null ? "not calculated" : Math.round(r * 100) + "%";
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const WRENCH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.4-.4-2.4z"/></svg>';
@@ -33,7 +33,7 @@
     .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
     .then(start)
     .catch(err => {
-      document.getElementById("stage").innerHTML = '<p class="err">Impossible de charger les données du site (' + esc(err.message) + "). Rechargez la page.</p>";
+      document.getElementById("stage").innerHTML = '<p class="err">Could not load the site data (' + esc(err.message) + "). Reload the page.</p>";
     });
 
   function monthEnds(fromIso, toIso) {
@@ -53,11 +53,11 @@
     const labelsEl = document.getElementById("labels");
     document.getElementById("json-src").textContent = JSON.stringify(DATA, null, 2);
     if (typeof THREE === "undefined" || !THREE.OrbitControls) {
-      stage.innerHTML = '<p class="err">La bibliothèque 3D n\'a pas pu être chargée (connexion internet nécessaire pour le CDN).</p>';
+      stage.innerHTML = '<p class="err">The 3D library could not be loaded (an Internet connection is needed for the CDN).</p>';
       return;
     }
     if (!DATA.zones.length) {
-      stage.innerHTML = '<p class="err">Ce site n\'a encore aucune zone. Ajoutez une zone depuis la fiche du site.</p>';
+      stage.innerHTML = '<p class="err">This site has no zone yet. Add a zone from the site page.</p>';
       return;
     }
 
@@ -81,7 +81,7 @@
     const zoneById = id => DATA.zones.find(z => z.id === id);
     const eqByRef = ref => DATA.equipment.find(e => e.reference === ref);
     const meterBySerial = s => DATA.meters.find(m => m.serial_number === s);
-    const techName = id => (DATA.technicians.find(t => t.id === id) || {}).name || "Non assigné";
+    const techName = id => (DATA.technicians.find(t => t.id === id) || {}).name || "Not assigned";
 
     function eqState(eq) {
       const d = date();
@@ -131,7 +131,7 @@
     const inFocus = eq => !ui.focusZone || eq.zone === ui.focusZone || eq.role === "main";
 
     // ---------- Header ----------
-    document.getElementById("site-facts").innerHTML = [["Type", DATA.site.site_type], ["Gouvernorat", DATA.site.governorate], ["Zones", DATA.zones.length], ["Équipements", DATA.equipment.length], ["Compteurs", DATA.meters.length]]
+    document.getElementById("site-facts").innerHTML = [["Type", DATA.site.site_type], ["Governorate", DATA.site.governorate], ["Zones", DATA.zones.length], ["Equipment", DATA.equipment.length], ["Meters", DATA.meters.length]]
       .map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("");
 
     // ---------- Three.js setup ----------
@@ -390,7 +390,7 @@
     }
     const wp = new THREE.Vector3();
     DATA.zones.forEach(z => addLabel("zone", `${esc(z.code)} · ${esc(z.name)}`, () => zoneGroups[z.id].localToWorld(wp.set(0, z.kind === "garden" ? 2.4 : (z.floors || 1) * 1.6 + 2.2, -0.9)), () => true, "zone:" + z.id));
-    addLabel("", "Arrivée SONEDE", () => wp.set(0, 1.8, ENTRY_Z), () => true);
+    addLabel("", "SONEDE supply", () => wp.set(0, 1.8, ENTRY_Z), () => true);
     DATA.equipment.forEach(eq => {
       if (!zoneById(eq.zone)) return;
       const getPos = () => {
@@ -403,8 +403,8 @@
       addLabel("wrench", WRENCH, () => { const p = getPos(); return p.set(p.x, p.y + 0.75, p.z); }, () => eqVisible(eq) && !!openWork(eq.reference), "eq:" + eq.reference);
     });
     DATA.meters.forEach(m => { if (meterObjs[m.serial_number]) addLabel("meter", esc(m.serial_number), () => meterObjs[m.serial_number].localToWorld(wp.set(0, 1.25, 0)), () => true, "meter:" + m.serial_number); });
-    DATA.incidents.forEach(inc => addLabel("inc", "Fuite suspectée", () => wp.copy(incObjs[inc.reference].pos).setY(1.9), () => activeIncidents().includes(inc), "incident:" + inc.reference));
-    addLabel("tech", "Technicien", () => tech.localToWorld(wp.set(0, 2.1, 0)), () => tech.visible);
+    DATA.incidents.forEach(inc => addLabel("inc", "Suspected leak", () => wp.copy(incObjs[inc.reference].pos).setY(1.9), () => activeIncidents().includes(inc), "incident:" + inc.reference));
+    addLabel("tech", "Technician", () => tech.localToWorld(wp.set(0, 2.1, 0)), () => tech.visible);
 
     function labelInFocus(ref) {
       const [k, id] = ref.split(":");
@@ -466,15 +466,15 @@
 
     // ---------- Side panels ----------
     function renderLegend() {
-      document.getElementById("legend-title").textContent = ui.colorMode === "status" ? "Statut" : "Risque de panne à 30 jours";
+      document.getElementById("legend-title").textContent = ui.colorMode === "status" ? "Status" : "30-day failure risk";
       const tones = ui.colorMode === "status"
         ? Object.values(STATUS).map(s => `<li><span class="dot ${s.tone}"></span>${s.label}</li>`).join("")
-        : `<li><span class="dot ok"></span>Faible · moins de 30 %</li><li><span class="dot warn"></span>Moyen · 30 à 60 %</li><li><span class="dot crit"></span>Élevé · plus de 60 %</li><li><span class="dot none"></span>Non calculé</li>`;
+        : `<li><span class="dot ok"></span>Low · under 30%</li><li><span class="dot warn"></span>Medium · 30 to 60%</li><li><span class="dot crit"></span>High · over 60%</li><li><span class="dot none"></span>Not calculated</li>`;
       document.getElementById("legend").innerHTML = tones +
-        (DATA.meters.length ? `<li><span class="sq"></span>Compteur d'eau</li>` : "") +
-        `<li><span class="dot water"></span>Flux d'eau${DATA.meters.length ? ", vitesse selon la consommation du mois" : ""}</li>` +
-        (DATA.incidents.length ? `<li><span class="dot crit"></span>Point rouge pulsant · fuite suspectée</li>` : "") +
-        `<li><span style="color:var(--warn);display:inline-flex">${WRENCH}</span>Intervention en cours</li>`;
+        (DATA.meters.length ? `<li><span class="sq"></span>Water meter</li>` : "") +
+        `<li><span class="dot water"></span>Water flow${DATA.meters.length ? ", speed follows the month's consumption" : ""}</li>` +
+        (DATA.incidents.length ? `<li><span class="dot crit"></span>Pulsing red dot · suspected leak</li>` : "") +
+        `<li><span style="color:var(--warn);display:inline-flex">${WRENCH}</span>Work order in progress</li>`;
     }
     function renderList() {
       const selRef = ui.sel && ui.sel.kind === "eq" ? ui.sel.id : null;
@@ -482,27 +482,27 @@
         const s = eqState(eq), z = zoneById(eq.zone);
         return `<li${eqVisible(eq) ? "" : " hidden"}><button type="button" data-id="${esc(eq.reference)}" aria-current="${eq.reference === selRef}">
           <span class="dot ${toneOf(eq)}"></span>
-          <span><span class="ref">${esc(eq.reference)}</span> <span class="sub">${eq.type === "pipe" ? "Canalisation" : "Pompe"} · ${esc(z ? z.name : "")}${openWork(eq.reference) ? " · en intervention" : ""}</span></span>
+          <span><span class="ref">${esc(eq.reference)}</span> <span class="sub">${eq.type === "pipe" ? "Pipe" : "Pump"} · ${esc(z ? z.name : "")}${openWork(eq.reference) ? " · work order open" : ""}</span></span>
           <span class="val">${ui.colorMode === "risk" ? pct(s.risk) : (STATUS[s.status] || {}).label || s.status}</span></button></li>`;
       }).join("");
     }
     document.getElementById("eq-list").addEventListener("click", e => { const b = e.target.closest("button[data-id]"); if (b) select({ kind: "eq", id: b.dataset.id }, true); });
 
     const detail = document.getElementById("detail");
-    const head = (kind, title) => `<div class="panel-head"><span class="kind">${kind}</span><button type="button" data-act="close">Fermer</button></div><h2>${esc(title)}</h2>`;
+    const head = (kind, title) => `<div class="panel-head"><span class="kind">${kind}</span><button type="button" data-act="close">Close</button></div><h2>${esc(title)}</h2>`;
     function sparkline(series) {
-      if (!series.length) return '<p class="note">Aucun relevé à cette date.</p>';
+      if (!series.length) return '<p class="note">No reading at this date.</p>';
       const W = 300, H = 92, pad = 16, max = Math.max(1, ...series.map(s => s.m3)) * 1.1, bw = (W - pad) / series.length;
       const bars = series.map((s, i) => {
         const h = Math.max(0, (s.m3 / max) * (H - 26));
-        return `<rect x="${pad + i * bw + 2}" y="${H - 14 - h}" width="${Math.max(1, bw - 4)}" height="${h}" rx="2" style="fill:var(${isSpike(series, i) ? "--crit" : "--accent"})"><title>${fmtMonth(s.d)} : ${s.m3} m³</title></rect>
+        return `<rect x="${pad + i * bw + 2}" y="${H - 14 - h}" width="${Math.max(1, bw - 4)}" height="${h}" rx="2" style="fill:var(${isSpike(series, i) ? "--crit" : "--accent"})"><title>${fmtMonth(s.d)}: ${s.m3} m³</title></rect>
           <text x="${pad + i * bw + bw / 2}" y="${H - 3}" text-anchor="middle">${fmtMonth(s.d).slice(0, 3)}</text>`;
       }).join("");
-      return `<svg class="spark" viewBox="0 0 ${W} ${H}" role="img" aria-label="Consommation mensuelle en m³"><line x1="${pad}" y1="${H - 14}" x2="${W}" y2="${H - 14}" style="stroke:var(--line)"/><text x="0" y="10">m³</text>${bars}</svg>`;
+      return `<svg class="spark" viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly consumption in m³"><line x1="${pad}" y1="${H - 14}" x2="${W}" y2="${H - 14}" style="stroke:var(--line)"/><text x="0" y="10">m³</text>${bars}</svg>`;
     }
     function renderDetail() {
       detail.classList.toggle("open", !!ui.sel);
-      if (!ui.sel) { detail.innerHTML = `<h2>Inspecteur</h2><p class="card-empty">Cliquez sur une zone, une canalisation, une pompe${DATA.meters.length ? ", un compteur" : ""}${DATA.incidents.length ? " ou le point rouge d'une fuite" : ""}.</p>`; return; }
+      if (!ui.sel) { detail.innerHTML = `<h2>Inspector</h2><p class="card-empty">Click a zone, a pipe, a pump${DATA.meters.length ? ", a meter" : ""}${DATA.incidents.length ? " or the red dot of a leak" : ""}.</p>`; return; }
       const { kind, id } = ui.sel;
       if (kind === "eq") detailEq(eqByRef(id));
       else if (kind === "zone") detailZone(zoneById(id));
@@ -512,62 +512,62 @@
     function detailEq(eq) {
       const z = zoneById(eq.zone), s = eqState(eq), st = STATUS[s.status] || STATUS.en_service, rt = riskTone(s.risk);
       const spec = eq.type === "pipe"
-        ? [["Matière", eq.material], ["Longueur", eq.length_m + " m"], ["Diamètre", eq.diameter_mm + " mm"]]
-        : [["Puissance", eq.power_kw + " kW"], ["Débit nominal", eq.rated_flow_m3_h + " m³/h"], ["Rendement", eq.efficiency_pct == null ? "—" : eq.efficiency_pct + " %"]];
-      const rows = [["Classe", eq.type === "pipe" ? "WaterPipe" : "WaterPump"], ["Zone", `${z.code} · ${z.name}`], ["Installation", fmtDate(eq.installation_date)], ...spec, ["Remplacement estimé", eq.replacement_cost_tnd + " TND"]];
+        ? [["Material", eq.material], ["Length", eq.length_m + " m"], ["Diameter", eq.diameter_mm + " mm"]]
+        : [["Power", eq.power_kw + " kW"], ["Rated flow", eq.rated_flow_m3_h + " m³/h"], ["Efficiency", eq.efficiency_pct == null ? "—" : eq.efficiency_pct + "%"]];
+      const rows = [["Class", eq.type === "pipe" ? "WaterPipe" : "WaterPump"], ["Zone", `${z.code} · ${z.name}`], ["Installed", fmtDate(eq.installation_date)], ...spec, ["Estimated replacement", eq.replacement_cost_tnd + " TND"]];
       const works = worksFor(eq.reference).slice().sort((a, b) => b.scheduled_at.localeCompare(a.scheduled_at)), d = date();
       const detailUrl = fill(eq.type === "pipe" ? DATA.urls.pipe_detail : DATA.urls.pump_detail, eq.id);
-      detail.innerHTML = head(eq.type === "pipe" ? "Canalisation" : "Pompe", eq.reference) + `
+      detail.innerHTML = head(eq.type === "pipe" ? "Pipe" : "Pump", eq.reference) + `
         <span class="status ${st.tone}"><span class="dot ${st.tone}"></span>${st.label}</span>
         <dl class="kv">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
-        <dl class="kv"><dt>Risque de panne (30 j)</dt><dd>${pct(s.risk)}</dd></dl>
+        <dl class="kv"><dt>Failure risk (30 days)</dt><dd>${pct(s.risk)}</dd></dl>
         ${s.risk == null ? "" : `<div class="risk-bar"><span style="width:${s.risk * 100}%;background:var(--${rt})"></span></div>`}
-        <p class="note">predict_failure_30d() · modèle ${esc(eq.model_version || "—")}</p>
-        <h3>Interventions (${works.length})</h3>
+        <p class="note">predict_failure_30d() · model ${esc(eq.model_version || "—")}</p>
+        <h3>Work orders (${works.length})</h3>
         ${works.length ? `<ul class="works">${works.map(w => {
           const open = !w.completed_at || w.completed_at > d;
-          return `<li><a class="ref" href="${fill(DATA.urls.work_detail, w.id)}">${esc(w.reference)}</a><span class="note">${open ? "En cours" : "Terminée"}</span>
+          return `<li><a class="ref" href="${fill(DATA.urls.work_detail, w.id)}">${esc(w.reference)}</a><span class="note">${open ? "In progress" : "Completed"}</span>
             <span class="sub">${MW_TYPE[w.maintenance_type] || w.maintenance_type} · ${fmtDate(w.scheduled_at)} · ${esc(techName(w.technician))}${w.cost_tnd ? " · " + w.cost_tnd + " TND" : ""}</span>
             ${w.work_summary ? `<span class="sub">${esc(w.work_summary)}</span>` : ""}</li>`;
-        }).join("")}</ul>` : '<p class="note">Aucune intervention à cette date.</p>'}
-        <a class="btn btn-primary btn-sm" href="${DATA.urls.work_create}?${eq.type}=${eq.id}">Planifier une maintenance</a>
-        <a class="btn btn-outline-secondary btn-sm" href="${detailUrl}">Ouvrir la fiche</a>`;
+        }).join("")}</ul>` : '<p class="note">No work order at this date.</p>'}
+        <a class="btn btn-primary btn-sm" href="${DATA.urls.work_create}?${eq.type}=${eq.id}">Schedule maintenance</a>
+        <a class="btn btn-outline-secondary btn-sm" href="${detailUrl}">Open the page</a>`;
     }
     function detailZone(z) {
       const eqs = DATA.equipment.filter(e => e.zone === z.id), ms = DATA.meters.filter(x => x.zone === z.id), worst = zoneWorst(z.id);
-      const label = { ok: "Aucun problème", warn: "À surveiller", crit: "Problème actif", none: "—" }[worst];
+      const label = { ok: "No problem", warn: "Under watch", crit: "Active problem", none: "—" }[worst];
       const cons = lastCons(z.id);
       detail.innerHTML = head("Zone", `${z.code} · ${z.name}`) + `
         <span class="status ${worst}"><span class="dot ${worst}"></span>${label}</span>
-        <dl class="kv"><dt>Classe</dt><dd>WaterZone</dd><dt>Usage</dt><dd>${esc(z.usage || "—")}</dd><dt>Pression de service</dt><dd>${z.service_pressure_bar == null ? "—" : z.service_pressure_bar + " bar"}</dd>
-        <dt>Équipements</dt><dd>${eqs.length}</dd><dt>Compteurs</dt><dd>${ms.length ? ms.map(m => esc(m.serial_number)).join(", ") : "Aucun"}</dd>
-        ${cons == null ? "" : `<dt>Conso. dernier mois</dt><dd>${cons} m³</dd>`}
-        <dt>Position</dt><dd>${z._auto ? "automatique" : `pos_x ${z.pos_x} · pos_y ${z.pos_y}`}</dd></dl>
-        ${DATA.meters.length || ms.length ? `<p class="note">validate_meter_coverage() : ${ms.length ? "la zone a au moins un compteur." : "aucun compteur, la zone est invalide."}</p>` : ""}
-        ${ui.focusZone === z.id ? '<button type="button" data-act="unfocus">Voir tout le site</button>' : '<button type="button" class="primary" data-act="focus">Isoler cette zone</button>'}
-        ${DATA.can_edit ? `<a class="btn btn-outline-secondary btn-sm" href="${fill(DATA.urls.zone_edit, z.id)}">Modifier la zone</a>` : ""}`;
+        <dl class="kv"><dt>Class</dt><dd>WaterZone</dd><dt>Usage</dt><dd>${esc(z.usage || "—")}</dd><dt>Service pressure</dt><dd>${z.service_pressure_bar == null ? "—" : z.service_pressure_bar + " bar"}</dd>
+        <dt>Equipment</dt><dd>${eqs.length}</dd><dt>Meters</dt><dd>${ms.length ? ms.map(m => esc(m.serial_number)).join(", ") : "None"}</dd>
+        ${cons == null ? "" : `<dt>Last month's use</dt><dd>${cons} m³</dd>`}
+        <dt>Position</dt><dd>${z._auto ? "automatic" : `pos_x ${z.pos_x} · pos_y ${z.pos_y}`}</dd></dl>
+        ${DATA.meters.length || ms.length ? `<p class="note">validate_meter_coverage(): ${ms.length ? "the zone has at least one meter." : "no meter, the zone is invalid."}</p>` : ""}
+        ${ui.focusZone === z.id ? '<button type="button" data-act="unfocus">See the whole site</button>' : '<button type="button" class="primary" data-act="focus">Isolate this zone</button>'}
+        ${DATA.can_edit ? `<a class="btn btn-outline-secondary btn-sm" href="${fill(DATA.urls.zone_edit, z.id)}">Edit the zone</a>` : ""}`;
     }
     function detailMeter(m) {
       const z = zoneById(m.zone), series = monthly(m), r = readingsOf(m), last = r[r.length - 1];
       const spikeIdx = series.findIndex((_, i) => isSpike(series, i));
-      detail.innerHTML = head("Compteur · Student 2", m.serial_number) + `
-        <dl class="kv"><dt>Classe</dt><dd>WaterMeter</dd><dt>Zone</dt><dd>${esc(z.code)} · ${esc(z.name)}</dd><dt>Catégorie</dt><dd>${esc(m.customer_category || "—")}</dd>
-        <dt>Dernier index</dt><dd>${last ? last[1].toLocaleString("fr-FR") + " m³" : "—"}</dd><dt>Relevé du</dt><dd>${last ? fmtDate(last[0]) : "—"}</dd>
-        ${m.forecast_m3 == null ? "" : `<dt>Prévision ${m.horizon_days || 30} j</dt><dd>${m.forecast_m3} m³</dd>`}</dl>
-        <h3>Consommation mensuelle</h3>${sparkline(series)}
-        ${spikeIdx >= 0 ? `<p class="note">Barre rouge : consommation supérieure à 140 % de la moyenne des 3 mois précédents. Un signal à vérifier, pas une preuve de fuite.</p>` : ""}
-        ${scn && scn.step === 4 ? `<p class="msg">Les relevés qui suivent la réparation mesurent l'eau économisée. Cet écart mesuré alimente l'objectif d'économie (Student 4) ; une économie annuelle resterait une estimation.</p>` : ""}`;
+      detail.innerHTML = head("Meter · Student 2", m.serial_number) + `
+        <dl class="kv"><dt>Class</dt><dd>WaterMeter</dd><dt>Zone</dt><dd>${esc(z.code)} · ${esc(z.name)}</dd><dt>Category</dt><dd>${esc(m.customer_category || "—")}</dd>
+        <dt>Last index</dt><dd>${last ? last[1].toLocaleString("en-US") + " m³" : "—"}</dd><dt>Reading on</dt><dd>${last ? fmtDate(last[0]) : "—"}</dd>
+        ${m.forecast_m3 == null ? "" : `<dt>${m.horizon_days || 30}-day forecast</dt><dd>${m.forecast_m3} m³</dd>`}</dl>
+        <h3>Monthly consumption</h3>${sparkline(series)}
+        ${spikeIdx >= 0 ? `<p class="note">Red bar: consumption above 140% of the average of the 3 previous months. A signal to check, not proof of a leak.</p>` : ""}
+        ${scn && scn.step === 4 ? `<p class="msg">The readings after the repair measure the water saved. This measured gap feeds the savings target (Student 4); a yearly saving would still be an estimate.</p>` : ""}`;
     }
     function detailIncident(inc) {
       const active = activeIncidents().includes(inc);
       detail.innerHTML = head("Incident · Student 3", inc.reference) + `
-        <span class="status ${active ? "crit" : "ok"}"><span class="dot ${active ? "crit" : "ok"}"></span>${active ? "En investigation" : "Résolu"}</span>
-        <dl class="kv"><dt>Classe</dt><dd>LeakIncident</dd><dt>Compteur</dt><dd>${esc(inc.meter || "—")}</dd>
-        <dt>Cible suspectée</dt><dd>${esc(inc.suspected_pipe || inc.suspected_pump || "—")}</dd><dt>Technicien</dt><dd>${esc(techName(inc.technician))}</dd><dt>Ouvert le</dt><dd>${fmtDate(inc.opened_at)}</dd></dl>
-        ${inc.rule ? `<p class="note">Règle : ${esc(inc.rule)}</p>` : ""}
+        <span class="status ${active ? "crit" : "ok"}"><span class="dot ${active ? "crit" : "ok"}"></span>${active ? "Under investigation" : "Resolved"}</span>
+        <dl class="kv"><dt>Class</dt><dd>LeakIncident</dd><dt>Meter</dt><dd>${esc(inc.meter || "—")}</dd>
+        <dt>Suspected target</dt><dd>${esc(inc.suspected_pipe || inc.suspected_pump || "—")}</dd><dt>Technician</dt><dd>${esc(techName(inc.technician))}</dd><dt>Opened on</dt><dd>${fmtDate(inc.opened_at)}</dd></dl>
+        ${inc.rule ? `<p class="note">Rule: ${esc(inc.rule)}</p>` : ""}
         ${inc.description ? `<p>${esc(inc.description)}</p>` : ""}
-        <p class="note">Un incident est un signal à vérifier. Il ne prouve pas la fuite.</p>
-        ${inc.suspected_pipe || inc.suspected_pump ? `<button type="button" class="primary" data-act="goto" data-id="${esc(inc.suspected_pipe || inc.suspected_pump)}">Voir l'équipement suspecté</button>` : ""}`;
+        <p class="note">An incident is a signal to check. It does not prove the leak.</p>
+        ${inc.suspected_pipe || inc.suspected_pump ? `<button type="button" class="primary" data-act="goto" data-id="${esc(inc.suspected_pipe || inc.suspected_pump)}">See the suspected equipment</button>` : ""}`;
     }
     detail.addEventListener("click", e => {
       const b = e.target.closest("[data-act]"); if (!b) return;
@@ -659,8 +659,8 @@
         headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() },
         body: JSON.stringify({ pos_x: z.pos_x, pos_y: z.pos_y })
       }).then(r => {
-        hint.innerHTML = r.ok ? `<span>Position de ${esc(z.code)} enregistrée.</span>` : `<span>Position non enregistrée (erreur ${r.status}).</span>`;
-      }).catch(() => { hint.innerHTML = "<span>Position non enregistrée : serveur injoignable.</span>"; });
+        hint.innerHTML = r.ok ? `<span>Position of ${esc(z.code)} saved.</span>` : `<span>Position not saved (error ${r.status}).</span>`;
+      }).catch(() => { hint.innerHTML = "<span>Position not saved: server unreachable.</span>"; });
     }
 
     // ---------- Controls ----------
@@ -675,29 +675,29 @@
     $("btn-flow").onclick = () => { ui.flowOn = !ui.flowOn; pressed($("btn-flow"), ui.flowOn); };
     pressed($("btn-flow"), ui.flowOn);
     const editBtn = $("btn-edit");
-    if (!DATA.can_edit) { editBtn.disabled = true; editBtn.title = "Droit « modifier une zone » nécessaire"; }
+    if (!DATA.can_edit) { editBtn.disabled = true; editBtn.title = "Needs the \"change zone\" permission"; }
     editBtn.onclick = () => {
       ui.edit = !ui.edit; pressed(editBtn, ui.edit); stage.classList.toggle("editing", ui.edit);
-      $("hint").innerHTML = ui.edit ? "<span>Mode édition : glissez une zone. Sa position est enregistrée au relâchement.</span>" : "<span>Glisser pour tourner · molette pour zoomer · cliquer une zone, un équipement ou un compteur</span>";
+      $("hint").innerHTML = ui.edit ? "<span>Edit mode: drag a zone. Its position is saved when you let go.</span>" : "<span>Drag to rotate · scroll to zoom · click a zone, a piece of equipment or a meter</span>";
     };
     $("btn-reset").onclick = () => { ui.focusZone = null; tween = null; camera.position.copy(HOME.pos); controls.target.copy(HOME.target); paint(); renderDetail(); };
     const tl = $("tl"), tlOut = $("tl-out");
     tl.max = TIMELINE.length - 1; tl.value = ui.t;
     $("timeline").hidden = TIMELINE.length < 2;
-    function syncTimeline() { tlOut.textContent = ui.t === TIMELINE.length - 1 ? "Aujourd'hui" : fmtDate(TIMELINE[ui.t]); tl.disabled = !!scn; }
+    function syncTimeline() { tlOut.textContent = ui.t === TIMELINE.length - 1 ? "Today" : fmtDate(TIMELINE[ui.t]); tl.disabled = !!scn; }
     tl.oninput = () => { ui.t = +tl.value; syncTimeline(); paint(); renderDetail(); };
 
     // ---------- Scenario (uses the first incident with a suspected pipe) ----------
     const scnBtn = $("btn-scn");
-    if (!scnIncident) { scnBtn.disabled = true; scnBtn.title = "Disponible quand le module de Student 3 signale une fuite sur une canalisation"; }
+    if (!scnIncident) { scnBtn.disabled = true; scnBtn.title = "Available when the Student 3 module reports a leak on a pipe"; }
     const scnMeter = scnIncident && scnIncident.meter && meterBySerial(scnIncident.meter) ? scnIncident.meter : null;
     function steps() {
       const i = scnIncident;
       return [
-        { t: "Enregistrer", p: scnMeter ? `Les relevés du compteur ${scnMeter} sont importés. La barre rouge signale une consommation anormale (detect_anomaly).` : "Les relevés de consommation sont importés (module de Student 2)." },
-        { t: "Enquêter", p: `La règle d'alerte ouvre l'incident ${i.reference}. La canalisation ${i.suspected_pipe} est suspectée et passe « À surveiller ».` },
-        { t: "Réparer", p: `Un technicien se rend sur place. L'intervention vise ${i.suspected_pipe} et elle seule. À la clôture, l'incident est résolu.` },
-        { t: "Mesurer", p: "Les relevés suivants mesurent l'eau économisée. Cet écart alimente l'objectif d'économie et l'audit (Student 4)." }
+        { t: "Record", p: scnMeter ? `The readings of meter ${scnMeter} are imported. The red bar flags unusual consumption (detect_anomaly).` : "The consumption readings are imported (Student 2 module)." },
+        { t: "Investigate", p: `The alert rule opens incident ${i.reference}. Pipe ${i.suspected_pipe} is suspected and becomes "Under watch".` },
+        { t: "Repair", p: `A technician goes on site. The work order targets ${i.suspected_pipe} and nothing else. When it is closed, the incident is resolved.` },
+        { t: "Measure", p: "The next readings measure the water saved. This gap feeds the savings target and the audit (Student 4)." }
       ];
     }
     function renderScenario() {
@@ -706,9 +706,9 @@
       el.hidden = false;
       const all = steps(), s = all[scn.step - 1];
       el.innerHTML = `<div class="steps">${all.map((_, i) => `<i class="${i < scn.step ? "on" : ""}"></i>`).join("")}</div>
-        <h3>Étape ${scn.step} sur 4 · ${s.t}</h3><p>${s.p}</p>
-        <div class="scn-actions"><button type="button" data-s="quit">Quitter</button><button type="button" data-s="prev" ${scn.step === 1 ? "disabled" : ""}>Précédent</button>
-        <button type="button" class="primary" data-s="next">${scn.step === 4 ? "Terminer" : "Suivant"}</button></div>`;
+        <h3>Step ${scn.step} of 4 · ${s.t}</h3><p>${s.p}</p>
+        <div class="scn-actions"><button type="button" data-s="quit">Quit</button><button type="button" data-s="prev" ${scn.step === 1 ? "disabled" : ""}>Previous</button>
+        <button type="button" class="primary" data-s="next">${scn.step === 4 ? "Finish" : "Next"}</button></div>`;
     }
     $("scenario").addEventListener("click", e => {
       const b = e.target.closest("[data-s]"); if (!b) return;

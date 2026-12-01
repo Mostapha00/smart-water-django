@@ -111,12 +111,12 @@ def train_consumption_model() -> dict:
     try:
         from lightgbm import LGBMRegressor
     except ImportError as exc:
-        raise ValidationError("Installez requirements-ml.txt pour entraîner LightGBM.") from exc
+        raise ValidationError("Install requirements-ml.txt to train LightGBM.") from exc
     from consumption.models import WaterMeter
 
     s = build_samples(list(WaterMeter.objects.prefetch_related("readings")))
     if len(s["X_train"]) < MIN_SAMPLES or not s["X_test"]:
-        raise ValidationError(f"Pas assez de relevés : {len(s['X_train'])} périodes d'entraînement (au moins {MIN_SAMPLES}).")
+        raise ValidationError(f"Not enough readings: {len(s['X_train'])} training periods (at least {MIN_SAMPLES} are needed).")
     params = dict(n_estimators=150, learning_rate=0.05, num_leaves=7, min_child_samples=5,
                   random_state=42, n_jobs=1, verbosity=-1)
     holdout = LGBMRegressor(**params).fit(s["X_train"], s["y_train"])
@@ -132,8 +132,8 @@ def train_consumption_model() -> dict:
     if model_mae >= rule_mae:
         artifact_path(ARTIFACT).unlink(missing_ok=True)  # un ancien modèle ne doit pas rester actif
         raise ValidationError(
-            f"LightGBM ne fait pas mieux que la moyenne simple sur les périodes de test "
-            f"({model_mae} contre {rule_mae} m³/jour d'erreur) : modèle non activé."
+            f"LightGBM does not beat the simple average on the test periods "
+            f"({model_mae} against {rule_mae} m³/day of error): model not activated."
         )
     # Modèle final : toutes les périodes, y compris celles de test.
     X_all = s["X_train"] + s["X_test"]

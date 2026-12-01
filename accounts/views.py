@@ -27,8 +27,8 @@ class SignUpView(CreateView):
         login(self.request, self.object, backend="django.contrib.auth.backends.ModelBackend")
         messages.success(
             self.request,
-            f"Bienvenue {self.object.first_name} ! Votre compte est créé en lecture seule : "
-            "demandez à un administrateur de vous attribuer des droits de modification.",
+            f"Welcome {self.object.first_name}! Your account is read-only for now: "
+            "ask an administrator to give you editing rights.",
         )
         return response
 

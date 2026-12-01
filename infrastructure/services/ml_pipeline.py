@@ -35,8 +35,8 @@ def run(predict_only: bool = False, user=None) -> dict:
 
     steps = []
     if not predict_only:
-        steps.append(_train("failure", "Random Forest · risque de panne", train_failure_model, _describe_failure))
-        steps.append(_train("forecast", "LightGBM · prévision de consommation", train_consumption_model, _describe_forecast))
+        steps.append(_train("failure", "Random Forest · failure risk", train_failure_model, _describe_failure))
+        steps.append(_train("forecast", "LightGBM · consumption forecast", train_consumption_model, _describe_forecast))
 
     risk = {}
     for eq in list(WaterPipe.objects.prefetch_related("maintenance_works")) + list(WaterPump.objects.prefetch_related("maintenance_works")):
@@ -51,7 +51,7 @@ def run(predict_only: bool = False, user=None) -> dict:
     anomalies = analyze()
     report = {
         "ran_at": timezone.now().isoformat(),
-        "by": user.get_username() if user is not None else "commande train_models",
+        "by": user.get_username() if user is not None else "train_models command",
         "predict_only": predict_only,
         "steps": steps,
         "risk_versions": risk,
@@ -80,7 +80,7 @@ def _write_report(report: dict) -> None:
         tmp.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
         tmp.replace(path)
     except OSError:
-        logger.warning("Rapport d'entraînement non enregistré : %s", path, exc_info=True)
+        logger.warning("Training report not saved: %s", path, exc_info=True)
 
 
 def _train(key, label, train, describe) -> dict:
@@ -88,11 +88,11 @@ def _train(key, label, train, describe) -> dict:
         result = train()
     except ValidationError as exc:
         return {"key": key, "label": label, "ok": False, "version": "",
-                "message": f"Non activé. {' '.join(exc.messages)} La règle simple reste utilisée.",
+                "message": f"Not activated. {' '.join(exc.messages)} The simple rule is still used.",
                 "details": [], "warning": ""}
     details, warning = describe(result)
     return {"key": key, "label": label, "ok": True, "version": result["version"],
-            "message": f"Entraîné, version {result['version']}.", "details": details, "warning": warning}
+            "message": f"Trained, version {result['version']}.", "details": details, "warning": warning}
 
 
 def _describe_failure(r):
@@ -100,27 +100,27 @@ def _describe_failure(r):
 
     top = sorted(r["feature_importance"].items(), key=lambda kv: kv[1], reverse=True)
     details = [
-        f"{r['samples']} périodes d'apprentissage, dont {r['positives']} suivie(s) d'une panne.",
-        "Variables les plus utiles : " + ", ".join(f"{k} ({v:.0%})" for k, v in top[:3]),
+        f"{r['samples']} training periods, {r['positives']} of them followed by a breakdown.",
+        "Most useful variables: " + ", ".join(f"{k} ({v:.0%})" for k, v in top[:3]),
     ]
     e = r.get("evaluation")
     if e:
         details.append(
-            f"Test sur les {e['test_months']} derniers mois (jamais vus, {e['test_positives']} panne(s)) : "
-            f"AUC {e['auc_model']} pour le modèle, {e['auc_rule']} pour la règle simple (0,5 = hasard, 1 = parfait).")
+            f"Test on the last {e['test_months']} months (never seen, {e['test_positives']} breakdown(s)): "
+            f"AUC {e['auc_model']} for the model, {e['auc_rule']} for the simple rule (0.5 = chance, 1 = perfect).")
     else:
-        details.append("Test impossible : pas assez de pannes sur les derniers mois pour comparer le modèle à la règle.")
-    warning = (f"Modèle de DÉMONSTRATION : moins de {RELIABLE_POSITIVES} pannes enregistrées, "
-               "ses prédictions ne sont pas fiables.") if r["demo"] else ""
+        details.append("Test not possible: too few breakdowns in the last months to compare the model with the rule.")
+    warning = (f"DEMO model: fewer than {RELIABLE_POSITIVES} recorded breakdowns, "
+               "its predictions are not reliable.") if r["demo"] else ""
     return details, warning
 
 
 def _describe_forecast(r):
     from consumption.services.forecasting import TEST_PERIODS
 
-    details = [f"{r['train_periods']} périodes d'apprentissage, {r['test_periods']} périodes de test "
-               f"(les {TEST_PERIODS} derniers mois de chaque compteur, jamais vus)."]
+    details = [f"{r['train_periods']} training periods, {r['test_periods']} test periods "
+               f"(the last {TEST_PERIODS} months of each meter, never seen)."]
     if "mae_m3_per_day" in r:
-        details.append(f"Erreur moyenne : LightGBM {r['mae_m3_per_day']} m³/jour, "
-                       f"moyenne simple {r['baseline_mae_m3_per_day']} m³/jour : le modèle est meilleur que la règle.")
+        details.append(f"Average error: LightGBM {r['mae_m3_per_day']} m³/day, "
+                       f"simple average {r['baseline_mae_m3_per_day']} m³/day: the model beats the rule.")
     return details, ""

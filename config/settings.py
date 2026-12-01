@@ -103,7 +103,7 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
-LANGUAGE_CODE = "fr"
+LANGUAGE_CODE = "en-us"
 TIME_ZONE = "Africa/Tunis"
 USE_I18N = True
 USE_TZ = True
@@ -137,8 +137,12 @@ AQUAMIND_FAILURE_MODEL_PATH = os.environ.get("AQUAMIND_FAILURE_MODEL_PATH", "")
 # VALEURS D'EXEMPLE : à remplacer par des prix validés (devis, bordereau de prix).
 AQUAMIND_REPLACEMENT_COSTS = {
     "pipe_tnd_per_m_per_100mm": {
-        "PEHD": 60,
+        "HDPE": 60,
         "PVC": 45,
+        "Galvanized steel": 110,
+        "Cast iron": 140,
+        # Anciens noms français, pour les canalisations saisies avant la traduction.
+        "PEHD": 60,
         "Acier galvanisé": 110,
         "Fonte": 140,
         "default": 80,

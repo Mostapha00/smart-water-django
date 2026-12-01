@@ -56,10 +56,10 @@ def load_artifact(name: str, path: Path | str | None = None) -> dict | None:
 
         artifact = joblib.load(path)
     except Exception:  # paquet manquant, fichier corrompu ou d'une autre version de scikit-learn
-        logger.warning("Modèle IA illisible, règle simple utilisée : %s", path, exc_info=True)
+        logger.warning("Unreadable AI model, simple rule used: %s", path, exc_info=True)
         return None
     if not isinstance(artifact, dict) or artifact.get("schema") != SCHEMA or "model" not in artifact:
-        logger.warning("Modèle IA d'un format inattendu, ignoré : %s", path)
+        logger.warning("AI model in an unexpected format, ignored: %s", path)
         return None
     _cache[str(path)] = (mtime, artifact)
     return artifact

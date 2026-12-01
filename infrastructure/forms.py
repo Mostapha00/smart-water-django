@@ -61,9 +61,9 @@ class MaintenanceWorkForm(BootstrapMixin, forms.ModelForm):
         model = MaintenanceWork
         fields = ["technician", "pipe", "pump", "maintenance_type", "scheduled_at", "completed_at", "cost_tnd", "work_summary"]
         widgets = {"scheduled_at": DT_WIDGET, "completed_at": DT_WIDGET, "work_summary": forms.Textarea(attrs={"rows": 3})}
-        help_texts = {"pipe": "Choisir une canalisation OU une pompe, pas les deux."}
+        help_texts = {"pipe": "Choose a pipe OR a pump, not both."}
 
 
 class CloseWorkForm(BootstrapMixin, forms.Form):
-    cost_tnd = forms.DecimalField(label="Coût final (TND)", required=False, min_value=0, decimal_places=3)
-    work_summary = forms.CharField(label="Résumé des travaux", required=False, widget=forms.Textarea(attrs={"rows": 3}))
+    cost_tnd = forms.DecimalField(label="Final cost (TND)", required=False, min_value=0, decimal_places=3)
+    work_summary = forms.CharField(label="Work summary", required=False, widget=forms.Textarea(attrs={"rows": 3}))

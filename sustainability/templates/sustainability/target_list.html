@@ -1,25 +1,25 @@
 {% extends "base.html" %}
-{% block title %}Cibles de conservation · AquaMind{% endblock %}
+{% block title %}Conservation targets · AquaMind{% endblock %}
 {% block content %}
 <div class="aq-page-head">
   <div>
-    <div class="aq-crumbs"><a href="/">Accueil</a><i class="bi bi-chevron-right"></i><a href="{% url 'sustainability:dashboard' %}">Économies &amp; audits</a><i class="bi bi-chevron-right"></i><span>Cibles</span></div>
-    <h1>Cibles de conservation</h1>
-    <p>Objectifs de réduction de la consommation, par site et par période.</p>
+    <div class="aq-crumbs"><a href="/">Home</a><i class="bi bi-chevron-right"></i><a href="{% url 'sustainability:dashboard' %}">Savings &amp; audits</a><i class="bi bi-chevron-right"></i><span>Targets</span></div>
+    <h1>Conservation targets</h1>
+    <p>Consumption reduction goals, by site and by period.</p>
   </div>
-  {% if perms.sustainability.add_conservationtarget %}<div class="aq-page-actions"><a class="btn btn-primary" href="{% url 'sustainability:target_create' %}"><i class="bi bi-plus-lg"></i>Nouvelle cible</a></div>{% endif %}
+  {% if perms.sustainability.add_conservationtarget %}<div class="aq-page-actions"><a class="btn btn-primary" href="{% url 'sustainability:target_create' %}"><i class="bi bi-plus-lg"></i>New target</a></div>{% endif %}
 </div>
 <section class="aq-panel">
   {% if objects %}
   <div class="table-responsive"><table class="table align-middle mb-0">
-    <thead><tr><th>Cible</th><th>Site</th><th>Période</th><th class="text-end">Référence</th><th class="text-end">Réduction</th><th class="text-end">Objectif</th></tr></thead>
+    <thead><tr><th>Target</th><th>Site</th><th>Period</th><th class="text-end">Baseline</th><th class="text-end">Reduction</th><th class="text-end">Goal</th></tr></thead>
     <tbody>{% for t in objects %}
       <tr><td><a class="fw-semibold" href="{{ t.get_absolute_url }}">{{ t.name }}</a>{% if t.department %}<div class="small text-body-secondary">{{ t.department }}</div>{% endif %}</td>
         <td>{{ t.site.name }}</td><td>{{ t.period_start|date:"d/m/Y" }} → {{ t.period_end|date:"d/m/Y" }}</td>
-        <td class="text-end">{{ t.baseline_m3|floatformat:0 }} m³</td><td class="text-end">−{{ t.target_reduction_percent|floatformat:"-1" }} %</td>
+        <td class="text-end">{{ t.baseline_m3|floatformat:0 }} m³</td><td class="text-end">−{{ t.target_reduction_percent|floatformat:"-1" }}%</td>
         <td class="text-end fw-semibold">{{ t.target_m3|floatformat:0 }} m³</td></tr>
     {% endfor %}</tbody>
   </table></div>
-  {% else %}<div class="aq-empty"><i class="bi bi-bullseye"></i>Aucune cible.</div>{% endif %}
+  {% else %}<div class="aq-empty"><i class="bi bi-bullseye"></i>No target.</div>{% endif %}
 </section>
 {% endblock %}

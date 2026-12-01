@@ -8,9 +8,9 @@
     <div class="text-body-secondary">{{ site.get_site_type_display }} · {{ site.governorate }}{% if site.address %} · {{ site.address }}{% endif %}</div>
   </div>
   <div class="d-flex gap-2 flex-wrap">
-    <a class="btn btn-primary" href="{% url 'infrastructure:site_maquette' site.pk %}">Maquette 3D</a>
-    {% if perms.infrastructure.change_site %}<a class="btn btn-outline-secondary" href="{% url 'infrastructure:site_update' site.pk %}">Modifier</a>{% endif %}
-    {% if perms.infrastructure.delete_site %}<a class="btn btn-outline-danger" href="{% url 'infrastructure:site_delete' site.pk %}">Supprimer</a>{% endif %}
+    <a class="btn btn-primary" href="{% url 'infrastructure:site_maquette' site.pk %}">3D view</a>
+    {% if perms.infrastructure.change_site %}<a class="btn btn-outline-secondary" href="{% url 'infrastructure:site_update' site.pk %}">Edit</a>{% endif %}
+    {% if perms.infrastructure.delete_site %}<a class="btn btn-outline-danger" href="{% url 'infrastructure:site_delete' site.pk %}">Delete</a>{% endif %}
   </div>
 </div>
 
@@ -18,81 +18,81 @@
 
 <div class="row g-3 mb-4">
   <div class="col-6 col-md-3"><div class="border rounded p-3 kpi"><div class="small text-body-secondary">Zones</div><div class="value">{{ zones|length }}</div></div></div>
-  <div class="col-6 col-md-3"><div class="border rounded p-3 kpi"><div class="small text-body-secondary">Équipements</div><div class="value">{{ equipment_count }}</div></div></div>
-  <div class="col-6 col-md-3"><div class="border rounded p-3 kpi"><div class="small text-body-secondary">À surveiller ou en panne</div><div class="value">{{ problems|length }}</div></div></div>
-  <div class="col-6 col-md-3"><div class="border rounded p-3 kpi"><div class="small text-body-secondary">Interventions ouvertes</div><div class="value">{{ open_works|length }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="border rounded p-3 kpi"><div class="small text-body-secondary">Equipment</div><div class="value">{{ equipment_count }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="border rounded p-3 kpi"><div class="small text-body-secondary">Under watch or broken down</div><div class="value">{{ problems|length }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="border rounded p-3 kpi"><div class="small text-body-secondary">Open work orders</div><div class="value">{{ open_works|length }}</div></div></div>
 </div>
 
 <div class="aq-grid-2 mb-4">
   <section class="aq-panel">
-    <div class="aq-panel-head"><h2><i class="bi bi-water"></i>Consommation mesurée · 90 derniers jours</h2><a href="{% url 'consumption:meter_list' %}">Compteurs</a></div>
+    <div class="aq-panel-head"><h2><i class="bi bi-water"></i>Measured consumption · last 90 days</h2><a href="{% url 'consumption:meter_list' %}">Meters</a></div>
     <div class="aq-panel-body">
       {% for z in balance.zones %}
       <div class="aq-row"><span class="aq-row-icon"><i class="bi bi-bounding-box"></i></span>
         <div class="aq-row-main"><div class="aq-row-title">{{ z.zone.code }} · {{ z.zone.name }}</div>
-          <div class="aq-row-sub">{% for m in z.meters %}<a class="mono" href="{% url 'consumption:meter_detail' m.meter.pk %}">{{ m.meter.serial_number }}</a>{% if m.volume_m3 is None %} (pas assez de relevés){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</div></div>
+          <div class="aq-row-sub">{% for m in z.meters %}<a class="mono" href="{% url 'consumption:meter_detail' m.meter.pk %}">{{ m.meter.serial_number }}</a>{% if m.volume_m3 is None %} (not enough readings){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</div></div>
         <div class="aq-row-end">{{ z.volume_m3|floatformat:0 }}<small>m³</small></div></div>
       {% endfor %}
-      {% if balance.zones %}<div class="aq-row"><div class="aq-row-main"><div class="aq-row-title">Total compté</div><div class="aq-row-sub">Relevés du {{ balance.covered_from|date:"d/m/Y" }} au {{ balance.covered_to|date:"d/m/Y" }}</div></div><div class="aq-row-end fw-semibold">{{ balance.total_m3|floatformat:0 }}<small>m³</small></div></div>{% endif %}
-      {% if balance.unmetered_zones %}<div class="px-3 py-2 small text-body-secondary"><i class="bi bi-exclamation-circle me-1"></i>Sans compteur (consommation non mesurée) : {% for z in balance.unmetered_zones %}{{ z.code }}{% if not forloop.last %}, {% endif %}{% endfor %}.</div>{% endif %}
-      {% if not balance.zones %}<div class="aq-empty"><i class="bi bi-speedometer2"></i>Aucun compteur sur ce site.</div>{% endif %}
-      <div class="px-3 pb-2 small text-body-secondary">Les pertes du réseau (eau entrée − eau comptée) demandent un compteur général d'arrivée, non prévu dans le modèle.</div>
+      {% if balance.zones %}<div class="aq-row"><div class="aq-row-main"><div class="aq-row-title">Total metered</div><div class="aq-row-sub">Readings from {{ balance.covered_from|date:"d/m/Y" }} to {{ balance.covered_to|date:"d/m/Y" }}</div></div><div class="aq-row-end fw-semibold">{{ balance.total_m3|floatformat:0 }}<small>m³</small></div></div>{% endif %}
+      {% if balance.unmetered_zones %}<div class="px-3 py-2 small text-body-secondary"><i class="bi bi-exclamation-circle me-1"></i>No meter (consumption not measured): {% for z in balance.unmetered_zones %}{{ z.code }}{% if not forloop.last %}, {% endif %}{% endfor %}.</div>{% endif %}
+      {% if not balance.zones %}<div class="aq-empty"><i class="bi bi-speedometer2"></i>No meter on this site.</div>{% endif %}
+      <div class="px-3 pb-2 small text-body-secondary">Network losses (water in − water metered) would need a main inlet meter, which the model does not include.</div>
     </div>
   </section>
   <section class="aq-panel">
-    <div class="aq-panel-head"><h2><i class="bi bi-droplet-half"></i>Incidents en cours</h2><a href="{% url 'quality_leaks:incident_list' %}?etat=investigation">Tout voir</a></div>
+    <div class="aq-panel-head"><h2><i class="bi bi-droplet-half"></i>Open incidents</h2><a href="{% url 'quality_leaks:incident_list' %}?status=investigation">See all</a></div>
     <div class="aq-panel-body">
       {% for incident in site_incidents %}
       <a class="aq-row" href="{{ incident.get_absolute_url }}"><span class="aq-row-icon"><i class="bi bi-droplet"></i></span>
         <div class="aq-row-main"><div class="aq-row-title mono">{{ incident.reference }}</div><div class="aq-row-sub">{{ incident.description|truncatechars:90 }}</div></div>
         <span class="aq-pill red">{{ incident.status_label }}</span></a>
-      {% empty %}<div class="aq-empty"><i class="bi bi-shield-check"></i>Aucun incident en cours.</div>{% endfor %}
+      {% empty %}<div class="aq-empty"><i class="bi bi-shield-check"></i>No open incident.</div>{% endfor %}
     </div>
   </section>
 </div>
 
 {% if high_risk %}
-<div class="alert alert-danger"><strong>Risque de panne élevé (≥ 60 %) :</strong>
+<div class="alert alert-danger"><strong>High failure risk (≥ 60%):</strong>
   {% for eq in high_risk %}<a class="alert-link mono" href="{{ eq.get_absolute_url }}">{{ eq.reference }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
 </div>
 {% endif %}
 
 <div class="d-flex justify-content-between align-items-center mb-2">
-  <h2 class="h5 m-0">Zones et équipements</h2>
-  {% if perms.infrastructure.add_waterzone %}<a class="btn btn-sm btn-outline-primary" href="{% url 'infrastructure:zone_create' %}?site={{ site.pk }}">Ajouter une zone</a>{% endif %}
+  <h2 class="h5 m-0">Zones and equipment</h2>
+  {% if perms.infrastructure.add_waterzone %}<a class="btn btn-sm btn-outline-primary" href="{% url 'infrastructure:zone_create' %}?site={{ site.pk }}">Add a zone</a>{% endif %}
 </div>
 {% for zone in zones %}
 <section class="border rounded mb-3" id="zone-{{ zone.pk }}">
   <div class="d-flex justify-content-between align-items-center p-3 border-bottom flex-wrap gap-2">
     <div><span class="mono">{{ zone.code }}</span> <strong>{{ zone.name }}</strong>
-      <span class="text-body-secondary small">· {{ zone.usage|default:"usage non précisé" }}{% if zone.service_pressure_bar %} · {{ zone.service_pressure_bar }} bar{% endif %}</span></div>
+      <span class="text-body-secondary small">· {{ zone.usage|default:"usage not given" }}{% if zone.service_pressure_bar %} · {{ zone.service_pressure_bar }} bar{% endif %}</span></div>
     <div class="d-flex gap-2">
-      {% if perms.infrastructure.add_waterpipe %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'infrastructure:pipe_create' %}?zone={{ zone.pk }}">+ Canalisation</a>{% endif %}
-      {% if perms.infrastructure.add_waterpump %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'infrastructure:pump_create' %}?zone={{ zone.pk }}">+ Pompe</a>{% endif %}
-      {% if perms.infrastructure.change_waterzone %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'infrastructure:zone_update' zone.pk %}">Modifier</a>{% endif %}
-      {% if perms.infrastructure.delete_waterzone %}<a class="btn btn-sm btn-outline-danger" href="{% url 'infrastructure:zone_delete' zone.pk %}">Supprimer</a>{% endif %}
+      {% if perms.infrastructure.add_waterpipe %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'infrastructure:pipe_create' %}?zone={{ zone.pk }}">+ Pipe</a>{% endif %}
+      {% if perms.infrastructure.add_waterpump %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'infrastructure:pump_create' %}?zone={{ zone.pk }}">+ Pump</a>{% endif %}
+      {% if perms.infrastructure.change_waterzone %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'infrastructure:zone_update' zone.pk %}">Edit</a>{% endif %}
+      {% if perms.infrastructure.delete_waterzone %}<a class="btn btn-sm btn-outline-danger" href="{% url 'infrastructure:zone_delete' zone.pk %}">Delete</a>{% endif %}
     </div>
   </div>
   {% with pipes=zone.waterpipes.all pumps=zone.waterpumps.all %}
   {% if pipes or pumps %}
   <div class="table-responsive"><table class="table table-sm m-0 align-middle">
-    <thead><tr><th>Référence</th><th>Type</th><th>Caractéristiques</th><th>Statut</th><th style="width:180px">Risque 30 j</th></tr></thead>
+    <thead><tr><th>Reference</th><th>Type</th><th>Specifications</th><th>Status</th><th style="width:180px">30-day risk</th></tr></thead>
     <tbody>
-    {% for eq in pipes %}<tr><td><a class="mono" href="{{ eq.get_absolute_url }}">{{ eq.reference }}</a></td><td>Canalisation{% if eq.is_main_supply %} (arrivée){% endif %}</td><td>{{ eq.material }} · {{ eq.length_m }} m · Ø {{ eq.diameter_mm }} mm</td><td>{% include "infrastructure/_status.html" %}</td><td>{% include "infrastructure/_risk.html" %}</td></tr>{% endfor %}
-    {% for eq in pumps %}<tr><td><a class="mono" href="{{ eq.get_absolute_url }}">{{ eq.reference }}</a></td><td>Pompe</td><td>{{ eq.power_kw }} kW · {{ eq.rated_flow_m3_h }} m³/h{% if eq.efficiency_pct %} · {{ eq.efficiency_pct }} %{% endif %}</td><td>{% include "infrastructure/_status.html" %}</td><td>{% include "infrastructure/_risk.html" %}</td></tr>{% endfor %}
+    {% for eq in pipes %}<tr><td><a class="mono" href="{{ eq.get_absolute_url }}">{{ eq.reference }}</a></td><td>Pipe{% if eq.is_main_supply %} (main supply){% endif %}</td><td>{{ eq.material }} · {{ eq.length_m }} m · Ø {{ eq.diameter_mm }} mm</td><td>{% include "infrastructure/_status.html" %}</td><td>{% include "infrastructure/_risk.html" %}</td></tr>{% endfor %}
+    {% for eq in pumps %}<tr><td><a class="mono" href="{{ eq.get_absolute_url }}">{{ eq.reference }}</a></td><td>Pump</td><td>{{ eq.power_kw }} kW · {{ eq.rated_flow_m3_h }} m³/h{% if eq.efficiency_pct %} · {{ eq.efficiency_pct }}%{% endif %}</td><td>{% include "infrastructure/_status.html" %}</td><td>{% include "infrastructure/_risk.html" %}</td></tr>{% endfor %}
     </tbody>
   </table></div>
-  {% else %}<p class="p-3 m-0 text-body-secondary small">Aucun équipement dans cette zone.</p>{% endif %}
+  {% else %}<p class="p-3 m-0 text-body-secondary small">No equipment in this zone.</p>{% endif %}
   {% endwith %}
 </section>
 {% empty %}
-<p class="text-body-secondary">Ce site n'a pas encore de zone.</p>
+<p class="text-body-secondary">This site has no zone yet.</p>
 {% endfor %}
 
-<h2 class="h5 mt-4">Interventions ouvertes</h2>
+<h2 class="h5 mt-4">Open work orders</h2>
 {% if open_works %}
 <ul class="list-group">{% for w in open_works %}
-  <li class="list-group-item d-flex justify-content-between flex-wrap gap-2"><span><a class="mono" href="{{ w.get_absolute_url }}">{{ w.reference }}</a> · {{ w.get_maintenance_type_display }} sur <span class="mono">{{ w.target }}</span></span><span class="text-body-secondary small">{{ w.scheduled_at|date:"d/m/Y H:i" }} · {{ w.technician }}</span></li>
+  <li class="list-group-item d-flex justify-content-between flex-wrap gap-2"><span><a class="mono" href="{{ w.get_absolute_url }}">{{ w.reference }}</a> · {{ w.get_maintenance_type_display }} on <span class="mono">{{ w.target }}</span></span><span class="text-body-secondary small">{{ w.scheduled_at|date:"d/m/Y H:i" }} · {{ w.technician }}</span></li>
 {% endfor %}</ul>
-{% else %}<p class="text-body-secondary">Aucune intervention en cours.</p>{% endif %}
+{% else %}<p class="text-body-secondary">No work order in progress.</p>{% endif %}
 {% endblock %}

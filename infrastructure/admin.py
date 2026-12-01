@@ -24,11 +24,11 @@ class WaterZoneAdmin(admin.ModelAdmin):
     search_fields = ("code", "name", "site__name")
 
 
-@admin.action(description="Recalculer le risque de panne à 30 jours")
+@admin.action(description="Recalculate the 30-day failure risk")
 def predict_risk(modeladmin, request, queryset):
     for eq in queryset:
         eq.predict_failure_30d()
-    modeladmin.message_user(request, f"{queryset.count()} équipement(s) recalculé(s).")
+    modeladmin.message_user(request, f"{queryset.count()} piece(s) of equipment recalculated.")
 
 
 class EquipmentAdmin(admin.ModelAdmin):

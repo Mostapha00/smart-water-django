@@ -1,40 +1,40 @@
 {% extends "base.html" %}
-{% block title %}Consommation & factures{% endblock %}
+{% block title %}Consumption & billing{% endblock %}
 {% block content %}
 <div class="aq-page-head">
   <div>
-    <div class="aq-crumbs"><a href="/">Accueil</a><i class="bi bi-chevron-right"></i><span>Consommation</span></div>
-    <h1>Consommation &amp; factures</h1>
-    <p>Compteurs, relevés, tarification et facturation.</p>
+    <div class="aq-crumbs"><a href="/">Home</a><i class="bi bi-chevron-right"></i><span>Consumption</span></div>
+    <h1>Consumption &amp; billing</h1>
+    <p>Meters, readings, tariffs and billing.</p>
   </div>
   <div class="aq-page-actions">
-    {% if perms.consumption.add_waterbill %}<a class="btn btn-outline-primary" href="{% url 'consumption:bill_create' %}"><i class="bi bi-receipt"></i>Nouvelle facture</a>{% endif %}
-    {% if perms.consumption.add_meterreading %}<a class="btn btn-primary" href="{% url 'consumption:reading_create' %}"><i class="bi bi-plus-lg"></i>Nouveau relevé</a>{% endif %}
+    {% if perms.consumption.add_waterbill %}<a class="btn btn-outline-primary" href="{% url 'consumption:bill_create' %}"><i class="bi bi-receipt"></i>New bill</a>{% endif %}
+    {% if perms.consumption.add_meterreading %}<a class="btn btn-primary" href="{% url 'consumption:reading_create' %}"><i class="bi bi-plus-lg"></i>New reading</a>{% endif %}
   </div>
 </div>
 
 <div class="aq-kpis">
   <a class="aq-kpi blue" href="{% url 'consumption:meter_list' %}">
     <span class="aq-kpi-icon"><i class="bi bi-speedometer2"></i></span>
-    <div class="aq-kpi-body"><div class="aq-kpi-label">Compteurs</div><div class="aq-kpi-value">{{ meter_count }}</div><div class="aq-kpi-foot">installés</div></div>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Meters</div><div class="aq-kpi-value">{{ meter_count }}</div><div class="aq-kpi-foot">installed</div></div>
   </a>
   <div class="aq-kpi teal">
     <span class="aq-kpi-icon"><i class="bi bi-journal-text"></i></span>
-    <div class="aq-kpi-body"><div class="aq-kpi-label">Relevés</div><div class="aq-kpi-value">{{ reading_count }}</div><div class="aq-kpi-foot">saisis ou importés</div></div>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Readings</div><div class="aq-kpi-value">{{ reading_count }}</div><div class="aq-kpi-foot">entered or imported</div></div>
   </div>
   <a class="aq-kpi violet" href="{% url 'consumption:bill_list' %}">
     <span class="aq-kpi-icon"><i class="bi bi-receipt"></i></span>
-    <div class="aq-kpi-body"><div class="aq-kpi-label">Factures</div><div class="aq-kpi-value">{{ bill_count }}</div><div class="aq-kpi-foot">SONEDE / ONAS</div></div>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Bills</div><div class="aq-kpi-value">{{ bill_count }}</div><div class="aq-kpi-foot">SONEDE / ONAS</div></div>
   </a>
   <a class="aq-kpi red{% if anomaly_count %} alert{% endif %}" href="{% url 'consumption:meter_list' %}">
     <span class="aq-kpi-icon"><i class="bi bi-exclamation-triangle"></i></span>
-    <div class="aq-kpi-body"><div class="aq-kpi-label">Fuites possibles</div><div class="aq-kpi-value">{{ anomaly_count }}</div><div class="aq-kpi-foot">relevés inhabituels</div></div>
+    <div class="aq-kpi-body"><div class="aq-kpi-label">Possible leaks</div><div class="aq-kpi-value">{{ anomaly_count }}</div><div class="aq-kpi-foot">unusual readings</div></div>
   </a>
 </div>
 
 <div class="aq-grid-2">
   <section class="aq-panel">
-    <div class="aq-panel-head"><h2><i class="bi bi-receipt-cutoff"></i>Factures récentes</h2><a href="{% url 'consumption:bill_list' %}">Tout voir</a></div>
+    <div class="aq-panel-head"><h2><i class="bi bi-receipt-cutoff"></i>Recent bills</h2><a href="{% url 'consumption:bill_list' %}">See all</a></div>
     <div class="aq-panel-body">
       {% for bill in recent_bills %}
       <div class="aq-row">
@@ -43,17 +43,17 @@
         <div class="aq-row-end">{{ bill.total_amount_tnd|floatformat:3 }}<small>TND</small></div>
       </div>
       {% empty %}
-      <div class="aq-empty"><i class="bi bi-receipt"></i>Aucune facture pour l'instant.</div>
+      <div class="aq-empty"><i class="bi bi-receipt"></i>No bill yet.</div>
       {% endfor %}
     </div>
   </section>
   <section class="aq-panel">
-    <div class="aq-panel-head"><h2><i class="bi bi-lightning-charge"></i>Actions rapides</h2></div>
+    <div class="aq-panel-head"><h2><i class="bi bi-lightning-charge"></i>Quick actions</h2></div>
     <div class="aq-actions">
-      <a class="aq-action" href="{% url 'consumption:meter_list' %}"><i class="bi bi-speedometer2"></i>Compteurs<span>Liste et détails</span></a>
-      {% if perms.consumption.add_watermeter %}<a class="aq-action" href="{% url 'consumption:meter_create' %}"><i class="bi bi-plus-circle"></i>Nouveau compteur<span>Installer un compteur</span></a>{% else %}<a class="aq-action" href="{% url 'quality_leaks:incident_list' %}"><i class="bi bi-droplet-half"></i>Incidents<span>Fuites signalées</span></a>{% endif %}
-      <a class="aq-action" href="{% url 'consumption:tariff_list' %}"><i class="bi bi-tags"></i>Tarifs<span>Tranches SONEDE / ONAS</span></a>
-      <a class="aq-action" href="{% url 'consumption:bill_list' %}"><i class="bi bi-receipt"></i>Factures<span>Historique</span></a>
+      <a class="aq-action" href="{% url 'consumption:meter_list' %}"><i class="bi bi-speedometer2"></i>Meters<span>List and details</span></a>
+      {% if perms.consumption.add_watermeter %}<a class="aq-action" href="{% url 'consumption:meter_create' %}"><i class="bi bi-plus-circle"></i>New meter<span>Install a meter</span></a>{% else %}<a class="aq-action" href="{% url 'quality_leaks:incident_list' %}"><i class="bi bi-droplet-half"></i>Incidents<span>Reported leaks</span></a>{% endif %}
+      <a class="aq-action" href="{% url 'consumption:tariff_list' %}"><i class="bi bi-tags"></i>Tariffs<span>SONEDE / ONAS bands</span></a>
+      <a class="aq-action" href="{% url 'consumption:bill_list' %}"><i class="bi bi-receipt"></i>Bills<span>History</span></a>
     </div>
   </section>
 </div>

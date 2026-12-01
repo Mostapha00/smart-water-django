@@ -1,30 +1,30 @@
 {% extends "base.html" %}
 {% load aquamind_ml %}
-{% block title %}Optimisation · AquaMind{% endblock %}
+{% block title %}Optimization · AquaMind{% endblock %}
 {% block content %}
 <div class="aq-page-head">
   <div>
-    <div class="aq-crumbs"><a href="/">Accueil</a><i class="bi bi-chevron-right"></i><a href="{% url 'sustainability:dashboard' %}">Économies &amp; audits</a><i class="bi bi-chevron-right"></i><span>Optimisation</span></div>
-    <h1>Résultat d'optimisation</h1>
-    <p>{% if object.site %}{{ object.site.name }}{% else %}Tous les sites{% endif %} · budget {{ object.budget_tnd|floatformat:0 }} TND · {{ object.created_at|date:"d/m/Y H:i" }} · solveur <span class="mono">{{ object.solver }}</span> {% ml_badge object.solver %}</p>
+    <div class="aq-crumbs"><a href="/">Home</a><i class="bi bi-chevron-right"></i><a href="{% url 'sustainability:dashboard' %}">Savings &amp; audits</a><i class="bi bi-chevron-right"></i><span>Optimization</span></div>
+    <h1>Optimization result</h1>
+    <p>{% if object.site %}{{ object.site.name }}{% else %}All sites{% endif %} · budget {{ object.budget_tnd|floatformat:0 }} TND · {{ object.created_at|date:"d/m/Y H:i" }} · solver <span class="mono">{{ object.solver }}</span> {% ml_badge object.solver %}</p>
   </div>
-  {% if perms.sustainability.add_optimizationrun %}<div class="aq-page-actions"><a class="btn btn-outline-primary" href="{% url 'sustainability:optimize' %}"><i class="bi bi-arrow-repeat"></i>Nouvelle optimisation</a></div>{% endif %}
+  {% if perms.sustainability.add_optimizationrun %}<div class="aq-page-actions"><a class="btn btn-outline-primary" href="{% url 'sustainability:optimize' %}"><i class="bi bi-arrow-repeat"></i>New optimization</a></div>{% endif %}
 </div>
 <div class="aq-kpis">
-  <div class="aq-kpi violet"><span class="aq-kpi-icon"><i class="bi bi-cash-stack"></i></span><div class="aq-kpi-body"><div class="aq-kpi-label">Coût total</div><div class="aq-kpi-value">{{ object.total_cost_tnd|floatformat:0 }}<small>TND</small></div><div class="aq-kpi-foot">sur {{ object.budget_tnd|floatformat:0 }} TND</div></div></div>
-  <div class="aq-kpi teal"><span class="aq-kpi-icon"><i class="bi bi-droplet"></i></span><div class="aq-kpi-body"><div class="aq-kpi-label">Eau économisée</div><div class="aq-kpi-value">{{ object.projected_savings_m3|floatformat:0 }}<small>m³/an</small></div><div class="aq-kpi-foot">estimation</div></div></div>
-  <div class="aq-kpi green"><span class="aq-kpi-icon"><i class="bi bi-piggy-bank"></i></span><div class="aq-kpi-body"><div class="aq-kpi-label">Gain annuel</div><div class="aq-kpi-value">{{ object.projected_annual_savings_tnd|floatformat:0 }}<small>TND</small></div><div class="aq-kpi-foot">estimation</div></div></div>
-  <div class="aq-kpi amber"><span class="aq-kpi-icon"><i class="bi bi-hourglass-split"></i></span><div class="aq-kpi-body"><div class="aq-kpi-label">Retour sur invest.</div><div class="aq-kpi-value">{% if object.payback_months is not None %}{{ object.payback_months|floatformat:0 }}<small>mois</small>{% else %}—{% endif %}</div><div class="aq-kpi-foot">coût / gain annuel</div></div></div>
+  <div class="aq-kpi violet"><span class="aq-kpi-icon"><i class="bi bi-cash-stack"></i></span><div class="aq-kpi-body"><div class="aq-kpi-label">Total cost</div><div class="aq-kpi-value">{{ object.total_cost_tnd|floatformat:0 }}<small>TND</small></div><div class="aq-kpi-foot">out of {{ object.budget_tnd|floatformat:0 }} TND</div></div></div>
+  <div class="aq-kpi teal"><span class="aq-kpi-icon"><i class="bi bi-droplet"></i></span><div class="aq-kpi-body"><div class="aq-kpi-label">Water saved</div><div class="aq-kpi-value">{{ object.projected_savings_m3|floatformat:0 }}<small>m³/yr</small></div><div class="aq-kpi-foot">estimate</div></div></div>
+  <div class="aq-kpi green"><span class="aq-kpi-icon"><i class="bi bi-piggy-bank"></i></span><div class="aq-kpi-body"><div class="aq-kpi-label">Yearly savings</div><div class="aq-kpi-value">{{ object.projected_annual_savings_tnd|floatformat:0 }}<small>TND</small></div><div class="aq-kpi-foot">estimate</div></div></div>
+  <div class="aq-kpi amber"><span class="aq-kpi-icon"><i class="bi bi-hourglass-split"></i></span><div class="aq-kpi-body"><div class="aq-kpi-label">Payback</div><div class="aq-kpi-value">{% if object.payback_months is not None %}{{ object.payback_months|floatformat:0 }}<small>months</small>{% else %}—{% endif %}</div><div class="aq-kpi-foot">cost / yearly savings</div></div></div>
 </div>
 <section class="aq-panel">
-  <div class="aq-panel-head"><h2><i class="bi bi-check2-square"></i>Projets retenus</h2></div>
+  <div class="aq-panel-head"><h2><i class="bi bi-check2-square"></i>Selected projects</h2></div>
   <div class="aq-panel-body">
     {% for project in object.recommendations %}
     <a class="aq-row" href="{% url 'sustainability:project_detail' project.id %}"><span class="aq-row-icon"><i class="bi bi-kanban"></i></span>
-      <div class="aq-row-main"><div class="aq-row-title">{{ project.name }}</div><div class="aq-row-sub">{{ project.savings_m3 }} m³/an</div></div>
+      <div class="aq-row-main"><div class="aq-row-title">{{ project.name }}</div><div class="aq-row-sub">{{ project.savings_m3 }} m³/yr</div></div>
       <div class="aq-row-end">{{ project.cost_tnd }}<small>TND</small></div></a>
-    {% empty %}<div class="aq-empty"><i class="bi bi-inbox"></i>Aucun projet ne rentre dans ce budget (ou aucun projet proposé, approuvé ou en cours).</div>{% endfor %}
+    {% empty %}<div class="aq-empty"><i class="bi bi-inbox"></i>No project fits in this budget (or no proposed, approved or ongoing project).</div>{% endfor %}
   </div>
 </section>
-{% if object.solver == "PuLP" %}<p class="small text-body-secondary mt-2">PuLP résout un problème de sac à dos : la combinaison retenue économise le plus d'eau possible sans dépasser le budget.</p>{% else %}<p class="small text-body-secondary mt-2">PuLP n'était pas disponible : tri glouton (meilleur rapport m³/TND d'abord), qui peut manquer la meilleure combinaison.</p>{% endif %}
+{% if object.solver == "PuLP" %}<p class="small text-body-secondary mt-2">PuLP solves a knapsack problem: the chosen combination saves as much water as possible without going over the budget.</p>{% else %}<p class="small text-body-secondary mt-2">PuLP was not available: greedy ranking (best m³/TND ratio first), which can miss the best combination.</p>{% endif %}
 {% endblock %}

@@ -34,7 +34,7 @@ class FormTitleMixin:
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx["title"] = self.title or (f"Modifier {self.object}" if getattr(self, "object", None) else "Ajouter")
+        ctx["title"] = self.title or (f"Edit {self.object}" if getattr(self, "object", None) else "Add")
         ctx["cancel_url"] = self.get_cancel_url()
         return ctx
 
@@ -43,7 +43,7 @@ class FormTitleMixin:
         return obj.get_absolute_url() if obj is not None and obj.pk else self.cancel_url
 
     def form_valid(self, form):
-        messages.success(self.request, "Enregistré.")
+        messages.success(self.request, "Saved.")
         return super().form_valid(form)
 
 
@@ -73,9 +73,9 @@ class SafeDeleteMixin:
         try:
             self.object.delete()
         except ProtectedError:
-            messages.error(request, f"Impossible de supprimer {self.object} : des éléments y sont encore rattachés.")
+            messages.error(request, f"Cannot delete {self.object}: other items still depend on it.")
             return redirect(self.object.get_absolute_url())
-        messages.success(request, "Supprimé.")
+        messages.success(request, "Deleted.")
         return redirect(self.get_success_url())
 
 
@@ -127,7 +127,7 @@ class SiteCreateView(PermissionRequiredMixin, FormTitleMixin, CreateView):
     model = Site
     form_class = SiteForm
     template_name = "infrastructure/form.html"
-    title = "Nouveau site"
+    title = "New site"
 
 
 class SiteUpdateView(PermissionRequiredMixin, FormTitleMixin, UpdateView):
@@ -150,7 +150,7 @@ class ZoneCreateView(PermissionRequiredMixin, FormTitleMixin, CreateView):
     model = WaterZone
     form_class = WaterZoneForm
     template_name = "infrastructure/form.html"
-    title = "Nouvelle zone"
+    title = "New zone"
 
     def get_initial(self):
         return {"site": self.request.GET.get("site")}
@@ -181,9 +181,9 @@ def zone_position(request, pk):
         zone.pos_x = Decimal(str(data["pos_x"])).quantize(Decimal("0.01"))
         zone.pos_y = Decimal(str(data["pos_y"])).quantize(Decimal("0.01"))
     except (ValueError, KeyError, TypeError, InvalidOperation):
-        return HttpResponseBadRequest("pos_x et pos_y numériques attendus.")
+        return HttpResponseBadRequest("Numeric pos_x and pos_y expected.")
     if abs(zone.pos_x) > 500 or abs(zone.pos_y) > 500:
-        return HttpResponseBadRequest("Position hors limites.")
+        return HttpResponseBadRequest("Position out of bounds.")
     zone.save(update_fields=["pos_x", "pos_y"])
     return JsonResponse({"id": zone.pk, "pos_x": float(zone.pos_x), "pos_y": float(zone.pos_y)})
 
@@ -220,14 +220,14 @@ class PipeCreateView(EquipmentCreateMixin, CreateView):
     permission_required = "infrastructure.add_waterpipe"
     model = WaterPipe
     form_class = WaterPipeForm
-    title = "Nouvelle canalisation"
+    title = "New pipe"
 
 
 class PumpCreateView(EquipmentCreateMixin, CreateView):
     permission_required = "infrastructure.add_waterpump"
     model = WaterPump
     form_class = WaterPumpForm
-    title = "Nouvelle pompe"
+    title = "New pump"
 
 
 class PipeUpdateView(PermissionRequiredMixin, FormTitleMixin, UpdateView):
@@ -264,12 +264,12 @@ class PumpDeleteView(EquipmentDeleteMixin, DeleteView):
 def equipment_predict(request, kind, pk):
     model = {"pipe": WaterPipe, "pump": WaterPump}.get(kind)
     if model is None:
-        return HttpResponseBadRequest("Type d'équipement inconnu.")
+        return HttpResponseBadRequest("Unknown equipment type.")
     if not request.user.has_perm(f"infrastructure.change_{model._meta.model_name}"):
         raise PermissionDenied
     eq = get_object_or_404(model, pk=pk)
     risk = eq.predict_failure_30d()
-    messages.success(request, f"Risque de panne à 30 jours recalculé : {risk * 100:.0f} % ({eq.model_version}).")
+    messages.success(request, f"30-day failure risk recalculated: {risk * 100:.0f}% ({eq.model_version}).")
     return redirect(eq.get_absolute_url())
 
 
@@ -282,16 +282,16 @@ class WorkListView(LoginRequiredMixin, ListView):
 
     def get_queryset(self):
         qs = MaintenanceWork.objects.select_related("pipe__zone__site", "pump__zone__site", "technician")
-        state = self.request.GET.get("etat")
-        if state == "ouvertes":
+        state = self.request.GET.get("status")
+        if state == "open":
             qs = qs.filter(completed_at__isnull=True)
-        elif state == "terminees":
+        elif state == "done":
             qs = qs.filter(completed_at__isnull=False)
         return qs
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx["state"] = self.request.GET.get("etat", "")
+        ctx["state"] = self.request.GET.get("status", "")
         return ctx
 
 
@@ -311,7 +311,7 @@ class WorkCreateView(PermissionRequiredMixin, FormTitleMixin, CreateView):
     model = MaintenanceWork
     form_class = MaintenanceWorkForm
     template_name = "infrastructure/form.html"
-    title = "Planifier une maintenance"
+    title = "Schedule maintenance"
     cancel_url = reverse_lazy("infrastructure:work_list")
 
     def get_initial(self):
@@ -337,14 +337,14 @@ def work_close(request, pk):
     work = get_object_or_404(MaintenanceWork, pk=pk)
     form = CloseWorkForm(request.POST)
     if not form.is_valid():
-        messages.error(request, "Formulaire invalide.")
+        messages.error(request, "Invalid form.")
         return redirect(work.get_absolute_url())
     try:
         work.close_work(cost_tnd=form.cleaned_data["cost_tnd"], summary=form.cleaned_data["work_summary"])
     except ValidationError as e:
         messages.error(request, e.messages[0])
     else:
-        messages.success(request, f"{work.reference} clôturée.")
+        messages.success(request, f"{work.reference} closed.")
     return redirect(work.get_absolute_url())
 
 
@@ -392,7 +392,7 @@ def overview(request):
 def overview_csv(request):
     rows = overview_service.equipment_rows(overview_service.clean_filters(request.GET))
     response = HttpResponse(content_type="text/csv; charset=utf-8")
-    response["Content-Disposition"] = f'attachment; filename="aquamind-equipements-{timezone.localdate():%Y%m%d}.csv"'
+    response["Content-Disposition"] = f'attachment; filename="aquamind-equipment-{timezone.localdate():%Y%m%d}.csv"'
     response.write("\ufeff")  # Excel lit alors correctement les accents
     writer = csv.writer(response, delimiter=";")
     writer.writerow(overview_service.CSV_HEADER)
@@ -409,8 +409,8 @@ def ml_overview(request):
 
 @login_required
 def ml_dashboard(request):
-    """Tableau de bord IA : les résultats de chaque modèle en graphiques (?compteur=<id> pour changer de compteur)."""
-    return render(request, "infrastructure/ml_dashboard.html", dashboard_service.build(request.GET.get("compteur"), request.user))
+    """Tableau de bord IA : les résultats de chaque modèle en graphiques (?meter=<id> pour changer de compteur)."""
+    return render(request, "infrastructure/ml_dashboard.html", dashboard_service.build(request.GET.get("meter"), request.user))
 
 
 @superuser_required
@@ -419,14 +419,14 @@ def ml_train(request):
     """Même traitement que « python manage.py train_models » (quelques secondes sur les données de démo)."""
     report = ml_pipeline.run(predict_only=request.POST.get("mode") == "predict", user=request.user)
     for step in report["steps"]:
-        (messages.success if step["ok"] else messages.warning)(request, f"{step['label']} : {step['message']}")
+        (messages.success if step["ok"] else messages.warning)(request, f"{step['label']}: {step['message']}")
         if step["warning"]:
             messages.warning(request, step["warning"])
     a = report["anomalies"]
     messages.info(request, (
-        f"Prédictions recalculées : {sum(report['risk_versions'].values())} équipement(s), "
-        f"{sum(report['forecast_versions'].values())} compteur(s), {a['analyzed']} relevé(s) analysé(s) "
-        f"dont {a['anomalies']} fuite(s) possible(s), {a['incidents_opened']} incident(s) ouvert(s)."
+        f"Predictions recalculated: {sum(report['risk_versions'].values())} piece(s) of equipment, "
+        f"{sum(report['forecast_versions'].values())} meter(s), {a['analyzed']} reading(s) analyzed, "
+        f"{a['anomalies']} possible leak(s), {a['incidents_opened']} incident(s) opened."
     ))
     return _back(request, reverse("infrastructure:ml_overview"))
 
@@ -444,9 +444,9 @@ def _back(request, default):
 def ml_check(request):
     """Même traitement que « python manage.py check_ml » : cas contrôlés, rien n'est modifié."""
     report = ml_checks.run(user=request.user)
-    summary = f"{report['passed']} OK, {report['failed']} en échec, {report['skipped']} ignoré(s)."
+    summary = f"{report['passed']} passed, {report['failed']} failed, {report['skipped']} skipped."
     if report["failed"]:
-        messages.error(request, f"Vérification des modèles : {summary} Le détail est sur la page « Détail des modèles ».")
+        messages.error(request, f"Model check: {summary} See the Model details page.")
     else:
-        messages.success(request, f"Vérification des modèles : {summary}")
+        messages.success(request, f"Model check: {summary}")
     return _back(request, reverse("infrastructure:ml_overview") + "#verification")

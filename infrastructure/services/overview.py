@@ -15,25 +15,25 @@ from django.utils import timezone
 from ..models import MaintenanceWork, Site, WaterPipe, WaterPump, WaterZone, HydraulicEquipment
 
 HIGH, MEDIUM = Decimal("0.6"), Decimal("0.3")
-RISK_LEVELS = [("eleve", "Élevé (≥ 60 %)"), ("moyen", "Moyen (30–60 %)"), ("faible", "Faible (< 30 %)"), ("non_calcule", "Non calculé")]
-KINDS = [("pipe", "Canalisations"), ("pump", "Pompes")]
-SORTS = [("risque", "Risque décroissant"), ("reference", "Référence"), ("age", "Plus anciens d'abord"),
-         ("cout", "Coût de remplacement"), ("site", "Site puis zone")]
+RISK_LEVELS = [("high", "High (≥ 60%)"), ("medium", "Medium (30–60%)"), ("low", "Low (< 30%)"), ("unknown", "Not calculated")]
+KINDS = [("pipe", "Pipes"), ("pump", "Pumps")]
+SORTS = [("risk", "Highest risk first"), ("reference", "Reference"), ("age", "Oldest first"),
+         ("cost", "Replacement cost"), ("site", "Site, then zone")]
 STATUS_COLORS = {"en_service": "green", "a_surveiller": "amber", "en_panne": "red", "hors_service": ""}
 
 
 def _num(value) -> str:
-    """380.00 -> « 380 », 1.50 -> « 1,5 » (écriture française, sans zéros inutiles)."""
+    """380.00 -> « 380 », 1.50 -> « 1.5 » (sans zéros inutiles)."""
     text = f"{value:f}"
     if "." in text:
         text = text.rstrip("0").rstrip(".")
-    return text.replace(".", ",")
+    return text
 
 
 def risk_level(risk) -> str:
     if risk is None:
-        return "non_calcule"
-    return "eleve" if risk >= HIGH else "moyen" if risk >= MEDIUM else "faible"
+        return "unknown"
+    return "high" if risk >= HIGH else "medium" if risk >= MEDIUM else "low"
 
 
 def _all_equipment():
@@ -52,10 +52,10 @@ def clean_filters(params) -> dict:
     return {
         "site": site if site.isdigit() else "",
         "kind": params.get("type", "") if params.get("type") in dict(KINDS) else "",
-        "status": params.get("statut", "") if params.get("statut") in HydraulicEquipment.Status.values else "",
-        "risk": params.get("risque", "") if params.get("risque") in dict(RISK_LEVELS) else "",
+        "status": params.get("status", "") if params.get("status") in HydraulicEquipment.Status.values else "",
+        "risk": params.get("risk", "") if params.get("risk") in dict(RISK_LEVELS) else "",
         "q": params.get("q", "").strip()[:60],
-        "sort": params.get("tri", "") if params.get("tri") in dict(SORTS) else "risque",
+        "sort": params.get("sort", "") if params.get("sort") in dict(SORTS) else "risk",
     }
 
 
@@ -72,25 +72,25 @@ def equipment_rows(filters: dict) -> list[dict]:
         if filters["risk"] and level != filters["risk"]:
             continue
         if eq.kind == "pipe":
-            specs = f"{eq.material} · {_num(eq.length_m)} m · Ø {eq.diameter_mm} mm" + (" · arrivée" if eq.is_main_supply else "")
+            specs = f"{eq.material} · {_num(eq.length_m)} m · Ø {eq.diameter_mm} mm" + (" · main supply" if eq.is_main_supply else "")
         else:
-            specs = f"{_num(eq.power_kw)} kW · {_num(eq.rated_flow_m3_h)} m³/h" + (f" · rendement {_num(eq.efficiency_pct)} %" if eq.efficiency_pct else "")
+            specs = f"{_num(eq.power_kw)} kW · {_num(eq.rated_flow_m3_h)} m³/h" + (f" · efficiency {_num(eq.efficiency_pct)}%" if eq.efficiency_pct else "")
         q = filters["q"].lower()
         if q and q not in " ".join([eq.reference, eq.zone.code, eq.zone.name, eq.zone.site.name, specs]).lower():
             continue
         age = eq.age_years
         rows.append({
-            "eq": eq, "kind_label": "Canalisation" if eq.kind == "pipe" else "Pompe", "specs": specs,
+            "eq": eq, "kind_label": "Pipe" if eq.kind == "pipe" else "Pump", "specs": specs,
             "site": eq.zone.site, "zone": eq.zone, "age": round(age, 1) if age is not None else None,
             "status_color": STATUS_COLORS.get(eq.status, ""), "risk_level": level,
             "risk_pct": None if eq.failure_risk_30d is None else int(round(eq.failure_risk_30d * 100)),
             "replacement_cost": eq.estimate_replacement_cost(), "last_work": eq.last_work, "open_works": eq.open_works,
         })
     keys = {
-        "risque": lambda r: (r["eq"].failure_risk_30d is None, -(r["eq"].failure_risk_30d or 0), r["eq"].reference),
+        "risk": lambda r: (r["eq"].failure_risk_30d is None, -(r["eq"].failure_risk_30d or 0), r["eq"].reference),
         "reference": lambda r: r["eq"].reference,
         "age": lambda r: (r["age"] is None, -(r["age"] or 0)),
-        "cout": lambda r: -r["replacement_cost"],
+        "cost": lambda r: -r["replacement_cost"],
         "site": lambda r: (r["site"].code, r["zone"].code, r["eq"].reference),
     }
     return sorted(rows, key=keys[filters["sort"]])
@@ -129,7 +129,7 @@ def site_rows(equipment: list[dict], meters: list[dict], open_works) -> list[dic
             "pumps": len(eq) - len(pipes),
             "meters": sum(1 for m in meters if m["meter"].zone.site_id == site.pk),
             "problems": sum(1 for r in eq if r["eq"].status in ("a_surveiller", "en_panne")),
-            "high_risk": sum(1 for r in eq if r["risk_level"] == "eleve"),
+            "high_risk": sum(1 for r in eq if r["risk_level"] == "high"),
             "open_works": sum(1 for w in open_works if w.target and w.target.zone.site_id == site.pk),
             "incidents": len(open_incidents_for_site(site)),
             "consumption_90d": balance["total_m3"] if balance["covered_from"] else None,  # None : aucun relevé récent
@@ -176,7 +176,7 @@ def build(filters: dict) -> dict:
             "meters": len(meters),
             "active_meters": sum(1 for m in meters if m["meter"].active),
             "replacement_value": sum((r["replacement_cost"] for r in everything), Decimal("0")),
-            "high_risk": sum(1 for r in everything if r["risk_level"] == "eleve"),
+            "high_risk": sum(1 for r in everything if r["risk_level"] == "high"),
             "problems": sum(1 for r in everything if r["eq"].status in ("a_surveiller", "en_panne")),
             "open_works": len(open_works),
             "incidents": LeakIncident.objects.filter(status="investigation").count(),
@@ -190,8 +190,8 @@ def build(filters: dict) -> dict:
     }
 
 
-CSV_HEADER = ["Référence", "Type", "Site", "Zone", "Caractéristiques", "Installation", "Âge (ans)", "Statut",
-              "Risque 30 j (%)", "Origine du risque", "Dernière intervention", "Interventions ouvertes", "Coût de remplacement (TND)"]
+CSV_HEADER = ["Reference", "Type", "Site", "Zone", "Specifications", "Installation", "Age (years)", "Status",
+              "30-day risk (%)", "Risk source", "Last work order", "Open work orders", "Replacement cost (TND)"]
 
 
 def csv_row(r: dict) -> list:

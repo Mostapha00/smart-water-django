@@ -38,7 +38,7 @@ FEATURES = ["age_years", "interventions_2y", "corrective_2y", "preventive_2y", "
             "is_pump", "is_metal", "status_watch", "status_broken"]
 # Variables connues à n'importe quelle date passée : utilisées par le Random Forest.
 MODEL_FEATURES = ["age_years", "corrective_2y", "days_since_failure", "preventive_2y", "is_pump", "is_metal"]
-METALS = ("fonte", "acier", "fer")  # début du nom de la matière
+METALS = ("cast iron", "ductile iron", "iron", "steel", "galvanised", "galvanized", "fonte", "acier", "fer")  # début du nom de la matière
 
 logger = logging.getLogger(__name__)
 
@@ -99,5 +99,5 @@ def predict(equipment) -> tuple[float, str]:
             positive = list(model.classes_).index(1)
             return float(proba[positive]), artifact["version"]
         except Exception:
-            logger.warning("Le modèle de risque a échoué, règle de base utilisée.", exc_info=True)
+            logger.warning("The risk model failed, baseline rule used.", exc_info=True)
     return baseline_risk(f), BASELINE_VERSION

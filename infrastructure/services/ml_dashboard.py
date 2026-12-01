@@ -17,28 +17,28 @@ from statistics import mean
 from django.urls import reverse
 from django.utils import timezone
 
-MONTHS_FR = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]
+MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 HIGH_RISK = Decimal("0.6")
 # variable du modèle : (libellé court de l'axe, description complète pour l'infobulle et le tableau)
 FEATURE_LABELS = {
-    "age_years": ("Âge", "Âge de l'équipement"),
-    "corrective_2y": ("Pannes (2 ans)", "Nombre de pannes des 2 dernières années"),
-    "days_since_failure": ("Dernière panne", "Jours depuis la dernière panne"),
-    "preventive_2y": ("Entretiens (2 ans)", "Entretiens préventifs des 2 dernières années"),
-    "is_pump": ("Pompe ou tuyau", "Pompe ou canalisation"),
-    "is_metal": ("Fonte ou acier", "Canalisation métallique (fonte, acier)"),
+    "age_years": ("Age", "Age of the equipment"),
+    "corrective_2y": ("Breakdowns (2 yrs)", "Number of breakdowns in the last 2 years"),
+    "days_since_failure": ("Last breakdown", "Days since the last breakdown"),
+    "preventive_2y": ("Servicing (2 yrs)", "Preventive servicing in the last 2 years"),
+    "is_pump": ("Pump or pipe", "Pump or pipe"),
+    "is_metal": ("Iron or steel", "Metal pipe (cast iron, steel)"),
     # Variables d'anciens modèles, si l'un d'eux est encore chargé.
-    "interventions_2y": ("Interventions (2 ans)", "Interventions des 2 dernières années"),
-    "days_since_last": ("Dernière intervention", "Jours depuis la dernière intervention"),
+    "interventions_2y": ("Work orders (2 yrs)", "Work orders in the last 2 years"),
+    "days_since_last": ("Last work order", "Days since the last work order"),
 }
-RISK_SERIES = [("metal", "Canalisation en fonte ou acier"), ("plastic", "Canalisation PVC ou PEHD"), ("pump", "Pompe")]
+RISK_SERIES = [("metal", "Cast-iron or steel pipe"), ("plastic", "PVC or HDPE pipe"), ("pump", "Pump")]
 HISTORY_MONTHS = 12  # mois de mesures affichés avant les mois de test, dans le graphique de prévision
 _sweep_cache: dict = {}
 
 
 def month_label(when) -> str:
     local = timezone.localtime(when) if timezone.is_aware(when) else when
-    return f"{MONTHS_FR[local.month - 1]} {local.year}"
+    return f"{MONTHS[local.month - 1]} {local.year}"
 
 
 def _num(value, digits=1):
@@ -57,7 +57,7 @@ def risk_section() -> dict:
     rows = []
     for eq in list(WaterPipe.objects.select_related("zone__site")) + list(WaterPump.objects.select_related("zone__site")):
         if eq.kind == "pump":
-            key, material = "pump", "Pompe"
+            key, material = "pump", "Pump"
         else:
             material = eq.material or "—"
             key = "metal" if material.strip().lower().startswith(METALS) else "plastic"
@@ -65,7 +65,7 @@ def risk_section() -> dict:
         risk = _num(eq.failure_risk_30d * 100 if eq.failure_risk_30d is not None else None)
         row = {"ref": eq.reference, "site": eq.zone.site.name, "series": key, "material": material, "age": age,
                "risk": risk, "status": eq.get_status_display(), "url": eq.get_absolute_url(),
-               "source": "Modèle IA" if is_ml_version(eq.model_version) else ("Règle" if eq.model_version else "—")}
+               "source": "AI model" if is_ml_version(eq.model_version) else ("Rule" if eq.model_version else "—")}
         rows.append(row)
         if age is not None and risk is not None:
             series[key].append({"x": age, "y": risk, "ref": eq.reference, "material": material, "site": row["site"]})

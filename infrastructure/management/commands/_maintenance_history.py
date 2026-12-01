@@ -24,27 +24,28 @@ from decimal import Decimal
 from django.utils import timezone
 
 MONTHS = 36
-MATERIAL_FACTOR = {"acier galvanisé": 1.8, "fonte": 1.4, "pvc": 1.0, "pehd": 0.6}
+MATERIAL_FACTOR = {"galvanized steel": 1.8, "cast iron": 1.4, "pvc": 1.0, "hdpe": 0.6,
+                   "acier galvanisé": 1.8, "fonte": 1.4, "pehd": 0.6}  # anciens noms français
 PIPE_BASE, PUMP_BASE = 0.035, 0.045   # probabilité mensuelle d'une panne à 15 ans (réseau ancien très sollicité)
 AGEING = 0.09                         # e^(0,09 × 10) ≈ 2,5 : × 2,5 tous les 10 ans
 REPEAT_FACTOR, REPEAT_MONTHS = 3.0, 4
 SERVICED_SHARE, SERVICE_EVERY, SERVICE_FACTOR = 0.65, 6, 0.5
 MAX_MONTHLY = 0.25                    # au plus une panne tous les 4 mois en moyenne, même pour le pire équipement
-MARK = " (historique simulé)"
+MARK = " (simulated history)"
 
 PIPE_REPAIRS = [
-    ("Fuite sur un raccord : joint remplacé.", 250, 600),
-    ("Fissure sur le tronçon : collier de réparation posé.", 400, 900),
-    ("Casse après une surpression : tronçon de 2 m remplacé.", 900, 2200),
-    ("Suintement à une vanne de sectionnement : presse-étoupe refait.", 200, 450),
+    ("Leak on a fitting: seal replaced.", 250, 600),
+    ("Crack on the section: repair clamp fitted.", 400, 900),
+    ("Break after a pressure surge: 2 m section replaced.", 900, 2200),
+    ("Seepage at an isolation valve: gland repacked.", 200, 450),
 ]
 PUMP_REPAIRS = [
-    ("Garniture mécanique qui fuit : remplacée.", 300, 650),
-    ("Roulements bruyants : remplacés.", 350, 700),
-    ("Disjonction du moteur : condensateur et contacteur remplacés.", 250, 550),
-    ("Clapet anti-retour bloqué : nettoyé puis remplacé.", 150, 400),
+    ("Leaking mechanical seal: replaced.", 300, 650),
+    ("Noisy bearings: replaced.", 350, 700),
+    ("Motor tripping: capacitor and contactor replaced.", 250, 550),
+    ("Stuck check valve: cleaned, then replaced.", 150, 400),
 ]
-PREVENTIVE = "Entretien préventif semestriel : graissage, contrôle de l'intensité et du ballon anti-bélier."
+PREVENTIVE = "Six-monthly preventive servicing: greasing, motor current and surge-tank checks."
 
 
 def monthly_failure_probability(eq, age_years: float, months_since_failure: int | None, serviced_recently=False) -> float:
