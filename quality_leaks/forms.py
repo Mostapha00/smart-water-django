@@ -1,5 +1,6 @@
 from django import forms
 
+from config.forms import PlausibleDatesMixin
 from consumption.models import WaterMeter
 
 from .models import AlertRule, LeakIncident, WaterQualityTest
@@ -7,7 +8,7 @@ from .models import AlertRule, LeakIncident, WaterQualityTest
 DATETIME = forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M")
 
 
-class WaterQualityTestForm(forms.ModelForm):
+class WaterQualityTestForm(PlausibleDatesMixin, forms.ModelForm):
     class Meta:
         model = WaterQualityTest
         fields = ("zone", "sampled_at", "laboratory", "ph", "turbidity_ntu", "chlorine_mg_l", "conductivity_us_cm")
@@ -52,7 +53,10 @@ class LeakIncidentForm(forms.ModelForm):
         if not data.get("meter") and not data.get("trigger_test"):
             raise forms.ValidationError("Give the source of the incident: a meter, a water test, or both.")
         if data.get("suspected_pipe") and data.get("suspected_pump"):
-            raise forms.ValidationError("Choose a suspected pipe OR pump, not both.")
+            # On the two fields (not a general error): Django then skips the model check and the database
+            # constraint for them, which repeated the message twice, once as « Constraint "…" is violated ».
+            for name in ("suspected_pipe", "suspected_pump"):
+                self.add_error(name, "Choose a suspected pipe OR a suspected pump, not both.")
         return data
 
     def save(self, commit=True):

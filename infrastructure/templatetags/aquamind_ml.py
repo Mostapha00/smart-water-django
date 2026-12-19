@@ -10,6 +10,7 @@ Gris « Règle » : calcul simple (moyenne, seuils, tri glouton), pas un modèle
 """
 from django import template
 from django.utils.html import format_html
+from django.utils.safestring import mark_safe
 
 from infrastructure.services.artifacts import is_ml_version
 
@@ -28,7 +29,8 @@ def _is_demo(version):
 @register.simple_tag
 def ml_badge(version):
     if not version:
-        return format_html('<span class="badge text-bg-light border" title="Not calculated yet">not calculated</span>')
+        # mark_safe, not format_html: without arguments format_html is deprecated (an error in Django 6).
+        return mark_safe('<span class="badge text-bg-light border" title="Not calculated yet">not calculated</span>')
     if is_ml_version(version):
         if _is_demo(version):
             return format_html(

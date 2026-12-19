@@ -9,6 +9,7 @@ from django.urls import reverse_lazy
 from django.utils.formats import number_format
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
+from config.forms import MAX_YEAR, MIN_YEAR
 from infrastructure.models import Site
 
 from .forms import ConservationTargetForm, MeasuredBenefitForm, OptimizationRunForm, SustainabilityProjectForm
@@ -239,6 +240,8 @@ def audit_report(request):
             end = date.fromisoformat(request.POST.get("period_end") or str(end))
         except ValueError:
             error = "Invalid dates."
+        if not error and not all(MIN_YEAR <= day.year <= MAX_YEAR for day in (start, end)):
+            error = f"Enter dates between {MIN_YEAR} and {MAX_YEAR}."
         if not error and end < start:
             error = "The period end must be after its start."
         if not error:

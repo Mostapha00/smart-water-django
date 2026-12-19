@@ -1,11 +1,13 @@
 from django import forms
 
+from config.forms import PlausibleDatesMixin
+
 from .models import ConservationTarget, MeasuredBenefit, OptimizationRun, SustainabilityProject
 
 DATE = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
 
-class StyledModelForm(forms.ModelForm):
+class StyledModelForm(PlausibleDatesMixin, forms.ModelForm):
     pass  # les classes Bootstrap sont ajoutées au rendu (templates/aquamind/_fields.html)
 
 

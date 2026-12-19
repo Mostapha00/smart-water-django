@@ -69,6 +69,29 @@ class CrudTests(TestCase):
         self.assertIsNotNone(w.completed_at)
         self.assertEqual(pump.status, "en_service")
 
+    def test_close_work_refuses_a_cost_that_does_not_fit_the_column(self):
+        zone = make_zone(make_site())
+        w = MaintenanceWork.objects.create(technician=make_tech(), pump=make_pump(zone), scheduled_at="2026-01-01T10:00+01:00")
+        for cost in ("99999999999999", "-5", "abc"):
+            with self.subTest(cost=cost):
+                r = self.client.post(reverse("infrastructure:work_close", args=[w.pk]), {"cost_tnd": cost}, follow=True)
+                self.assertContains(r, "The work order was not closed. Final cost (TND):")
+                w.refresh_from_db()
+                self.assertIsNone(w.completed_at)
+
+    def test_work_form_refuses_impossible_dates(self):
+        zone = make_zone(make_site())
+        data = {"technician": make_tech().pk, "pipe": make_pipe(zone).pk, "maintenance_type": "corrective",
+                "scheduled_at": "2026-10-25T09:00"}
+        for field, bad in (("scheduled_at", "0001-01-01T00:00"), ("scheduled_at", "9999-12-31T23:59"),
+                           ("completed_at", "0001-01-01T00:00"), ("scheduled_at", "")):
+            with self.subTest(field=field, value=bad):
+                r = self.client.post(reverse("infrastructure:work_create"), {**data, field: bad})
+                self.assertEqual(r.status_code, 200)
+                self.assertIn(field, r.context["form"].errors)
+        self.assertEqual(MaintenanceWork.objects.count(), 0)
+        self.assertEqual(self.client.post(reverse("infrastructure:work_create"), data).status_code, 302)
+
     def test_zone_with_equipment_cannot_be_deleted(self):
         zone = make_zone(make_site())
         make_pipe(zone)
@@ -102,8 +125,12 @@ class MaquetteTests(TestCase):
         self.assertEqual(r.status_code, 200)
         zone.refresh_from_db()
         self.assertEqual(float(zone.pos_x), 4.5)
-        bad = self.client.post(url, json.dumps({"pos_x": "abc"}), content_type="application/json")
-        self.assertEqual(bad.status_code, 400)
+        for body in (json.dumps({"pos_x": "abc"}), '{"pos_x": NaN, "pos_y": 1}', '{"pos_x": 1, "pos_y": Infinity}',
+                     json.dumps({"pos_x": 9999, "pos_y": 0}), json.dumps([1, 2]), "not json"):
+            with self.subTest(body=body):
+                self.assertEqual(self.client.post(url, body, content_type="application/json").status_code, 400)
+        zone.refresh_from_db()
+        self.assertEqual(float(zone.pos_x), 4.5)
 
     def test_position_needs_permission(self):
         User.objects.create_user("lecteur", password="x-Pass-12345")
