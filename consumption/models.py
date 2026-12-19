@@ -2,13 +2,18 @@
 
 import csv
 import io
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models, transaction
 from django.utils import timezone
+
+from config.forms import MAX_YEAR, MIN_YEAR
+
+MAX_INDEX_M3 = Decimal(10) ** 11   # MeterReading.index_m3 holds 11 digits before the decimal point
+MAX_HORIZON_DAYS = 366             # a forecast further ahead is meaningless (and overflows the date arithmetic)
 
 
 class WaterMeter(models.Model):
@@ -39,8 +44,11 @@ class WaterMeter(models.Model):
         super().clean()
         if self.installed_on and self.installed_on > timezone.localdate():
             raise ValidationError({"installed_on": "The installation date cannot be in the future."})
-        if self.horizon_days < 1:
+        # A value the form rejected is None here: the field already carries its own error.
+        if self.horizon_days is not None and self.horizon_days < 1:
             raise ValidationError({"horizon_days": "The horizon must be positive."})
+        if self.horizon_days is not None and self.horizon_days > MAX_HORIZON_DAYS:
+            raise ValidationError({"horizon_days": f"The horizon cannot exceed {MAX_HORIZON_DAYS} days."})
 
     def forecast_consumption(self, horizon_days=None, save=True):
         """Forecast volume: trained LightGBM model when available, else the average daily rate."""
@@ -96,6 +104,8 @@ class WaterMeter(models.Model):
             normalized = {str(k).strip().lower(): v for k, v in row.items() if k}
             try:
                 recorded_at = datetime.fromisoformat((normalized["recorded_at"] or "").strip())
+                if not MIN_YEAR <= recorded_at.year <= MAX_YEAR:  # year 1 or 9999 overflows when converted to UTC
+                    raise ValueError("implausible year")
                 if timezone.is_naive(recorded_at):
                     recorded_at = timezone.make_aware(recorded_at)
                 index = Decimal((normalized["index_m3"] or "").strip())
@@ -103,6 +113,9 @@ class WaterMeter(models.Model):
                 raise ValidationError(f"Line {line} is invalid: an ISO date and a numeric index are expected.") from exc
             if not index.is_finite() or index < 0:
                 raise ValidationError(f"Line {line}: a meter index must be a positive number.")
+            if index >= MAX_INDEX_M3:
+                raise ValidationError(f"Line {line}: the index is too large (at most {MAX_INDEX_M3 - 1:,} m³).")
+            index = index.quantize(Decimal("0.001"))  # the precision of the column
             if parsed.get(recorded_at, index) != index:
                 raise ValidationError(f"Line {line}: two different indexes for the same date.")
             parsed[recorded_at] = index
@@ -159,10 +172,24 @@ class MeterReading(models.Model):
 
     def clean(self):
         super().clean()
-        if self.meter_id:
-            previous = self.meter.readings.filter(recorded_at__lt=self.recorded_at).order_by("-recorded_at").first()
-            if previous and self.index_m3 < previous.index_m3:
-                raise ValidationError({"index_m3": "The cumulative index must increase."})
+        # A field the form rejected (empty, negative, not a date) is None here and already has its own error:
+        # comparing it would raise instead of showing that error.
+        if not self.meter_id or self.recorded_at is None or self.index_m3 is None:
+            return
+        if self.recorded_at > timezone.now() + timedelta(days=1):
+            raise ValidationError({"recorded_at": "A reading cannot be dated in the future."})
+        others = self.meter.readings.exclude(pk=self.pk)
+        previous = others.filter(recorded_at__lt=self.recorded_at).order_by("-recorded_at", "-pk").first()
+        if previous and self.index_m3 < previous.index_m3:
+            raise ValidationError({"index_m3": (
+                f"The cumulative index must increase: the reading of {timezone.localtime(previous.recorded_at):%d/%m/%Y} "
+                f"already shows {previous.index_m3.normalize():f} m³.")})
+        # A reading entered late, between two existing ones, must also stay below the next one.
+        following = others.filter(recorded_at__gt=self.recorded_at).order_by("recorded_at", "pk").first()
+        if following and self.index_m3 > following.index_m3:
+            raise ValidationError({"index_m3": (
+                f"The cumulative index must increase: the later reading of {timezone.localtime(following.recorded_at):%d/%m/%Y} "
+                f"shows only {following.index_m3.normalize():f} m³.")})
 
     def calculate_volume(self, previous=None):
         if previous is None:
@@ -207,11 +234,18 @@ class TariffBand(models.Model):
     class Meta:
         ordering = ["service", "customer_category", "valid_from", "lower_bound_m3"]
 
+    def __str__(self):
+        """Shown in the bill form: « SONEDE · Public service · 0–20 m³ · 0.200 TND/m³ »."""
+        lower = f"{self.lower_bound_m3.normalize():f}"
+        band = f"{lower}–{self.upper_bound_m3.normalize():f} m³" if self.upper_bound_m3 is not None else f"over {lower} m³"
+        return f"{self.service} · {self.get_customer_category_display()} · {band} · {self.price_per_m3_tnd:.3f} TND/m³"
+
     def clean(self):
         super().clean()
-        if self.valid_until and self.valid_until < self.valid_from:
+        # Fields the form rejected are None here (they already have their own error).
+        if self.valid_from and self.valid_until and self.valid_until < self.valid_from:
             raise ValidationError({"valid_until": "The end must be after the start."})
-        if self.upper_bound_m3 is not None and self.upper_bound_m3 <= self.lower_bound_m3:
+        if self.upper_bound_m3 is not None and self.lower_bound_m3 is not None and self.upper_bound_m3 <= self.lower_bound_m3:
             raise ValidationError({"upper_bound_m3": "The upper bound must be strictly greater."})
 
     def charge(self, volume):
@@ -244,12 +278,16 @@ class WaterBill(models.Model):
         ordering = ["-period_end"]
         constraints = [models.UniqueConstraint(fields=["meter", "period_start", "period_end"], name="unique_meter_bill_period")]
 
+    def __str__(self):
+        return f"{self.meter} · {self.period_start} → {self.period_end}"
+
     def clean(self):
         super().clean()
-        if self.period_end < self.period_start:
+        # Fields the form rejected are None here (they already have their own error).
+        if self.period_start and self.period_end and self.period_end < self.period_start:
             raise ValidationError({"period_end": "The period end must be after its start."})
         for band in (self.sonede_band, self.onas_band):
-            if band and band.customer_category != self.meter.customer_category:
+            if band and self.meter_id and band.customer_category != self.meter.customer_category:
                 raise ValidationError("The tariff category must match the meter.")
 
     def calculate_amounts(self, save=True):

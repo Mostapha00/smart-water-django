@@ -28,10 +28,13 @@ def executive_metrics(site=None, start=None, end=None):
     tz = timezone.get_current_timezone()
     lower = datetime.combine(start, time.min, tz) if start else None
     upper = datetime.combine(end, time.max, tz) if end else timezone.now()
+    # Opening index: the reading taken on the first day of the period, whatever its time (end of that day).
+    # With the start of the day, a reading at 09:00 was missed and the month before was counted too.
+    opening = datetime.combine(start, time.max, tz) if start else None
     consumption = 0
     for meter in WaterMeter.objects.filter(zone__site__in=sites):
         first = meter.readings.order_by("recorded_at").first()
-        result = meter.volume_between(lower or (first.recorded_at if first else upper), upper)
+        result = meter.volume_between(opening or (first.recorded_at if first else upper), upper)
         if result:
             consumption += result[0]
     tests = WaterQualityTest.objects.filter(zone__site__in=sites).exclude(potability_probability__isnull=True)

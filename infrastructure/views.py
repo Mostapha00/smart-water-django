@@ -182,6 +182,8 @@ def zone_position(request, pk):
         zone.pos_y = Decimal(str(data["pos_y"])).quantize(Decimal("0.01"))
     except (ValueError, KeyError, TypeError, InvalidOperation):
         return HttpResponseBadRequest("Numeric pos_x and pos_y expected.")
+    if not (zone.pos_x.is_finite() and zone.pos_y.is_finite()):  # NaN: comparing it below would raise
+        return HttpResponseBadRequest("Numeric pos_x and pos_y expected.")
     if abs(zone.pos_x) > 500 or abs(zone.pos_y) > 500:
         return HttpResponseBadRequest("Position out of bounds.")
     zone.save(update_fields=["pos_x", "pos_y"])
@@ -337,7 +339,8 @@ def work_close(request, pk):
     work = get_object_or_404(MaintenanceWork, pk=pk)
     form = CloseWorkForm(request.POST)
     if not form.is_valid():
-        messages.error(request, "Invalid form.")
+        details = " ".join(f"{form.fields[name].label}: {' '.join(errors)}" for name, errors in form.errors.items())
+        messages.error(request, f"The work order was not closed. {details}")
         return redirect(work.get_absolute_url())
     try:
         work.close_work(cost_tnd=form.cleaned_data["cost_tnd"], summary=form.cleaned_data["work_summary"])

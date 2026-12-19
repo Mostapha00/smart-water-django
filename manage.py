@@ -8,6 +8,11 @@ import sys
 def main():
     """Run administrative tasks."""
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
+    # Windows: when the output is redirected (> file, | pipe), Python uses the legacy code page, which
+    # cannot write "≈", "×" or "m³": check_ml and train_models crashed with UnicodeEncodeError.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure") and (stream.encoding or "").lower().replace("-", "") != "utf8":
+            stream.reconfigure(encoding="utf-8", errors="replace")
     try:
         from django.core.management import execute_from_command_line
     except ImportError as exc:

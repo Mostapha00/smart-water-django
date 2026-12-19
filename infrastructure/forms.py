@@ -1,13 +1,15 @@
 from django import forms
 
+from config.forms import PlausibleDatesMixin
+
 from .models import MaintenanceWork, Site, WaterPipe, WaterPump, WaterZone
 
 DT_WIDGET = forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M")
 DATE_WIDGET = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
 
-class BootstrapMixin:
-    """Ajoute les classes Bootstrap 5 à tous les champs."""
+class BootstrapMixin(PlausibleDatesMixin):
+    """Ajoute les classes Bootstrap 5 à tous les champs (et refuse les dates impossibles : config/forms.py)."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -65,5 +67,6 @@ class MaintenanceWorkForm(BootstrapMixin, forms.ModelForm):
 
 
 class CloseWorkForm(BootstrapMixin, forms.Form):
-    cost_tnd = forms.DecimalField(label="Final cost (TND)", required=False, min_value=0, decimal_places=3)
+    # Same limits as MaintenanceWork.cost_tnd: a larger number was accepted here, then refused by the database.
+    cost_tnd = forms.DecimalField(label="Final cost (TND)", required=False, min_value=0, max_digits=10, decimal_places=3)
     work_summary = forms.CharField(label="Work summary", required=False, widget=forms.Textarea(attrs={"rows": 3}))
