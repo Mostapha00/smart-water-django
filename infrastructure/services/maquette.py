@@ -97,6 +97,6 @@ def build_payload(site, user=None) -> dict:
             "scheduled_at": _d(w.scheduled_at), "completed_at": _d(w.completed_at),
             "cost_tnd": _f(w.cost_tnd), "work_summary": w.work_summary,
         } for w in works],
-        "meters": meters_payload(site),       # Student 2
-        "incidents": incidents_payload(site),  # Student 3
+        "meters": meters_payload(site),       # from the Consumption app (Adem)
+        "incidents": incidents_payload(site),  # from the Quality & leaks app (Mostapha)
     }

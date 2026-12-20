@@ -1,7 +1,7 @@
 """
-Module infrastructure — Réseau & équipements (Student 1).
+Infrastructure app (Eya): sites, zones, pipes, pumps and maintenance work orders.
 
-Classes du diagramme : Site, WaterZone, HydraulicEquipment (abstraite),
+Classes in the class diagram: Site, WaterZone, HydraulicEquipment (abstract),
 WaterPipe, WaterPump, MaintenanceWork.
 
 Relations :

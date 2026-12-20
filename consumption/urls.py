@@ -4,7 +4,7 @@ from . import views
 
 app_name = "consumption"
 
-# Student 2 : ajouter ici les URL du module (listes, formulaires, imports CSV...).
+# Consumption URLs (Adem): dashboard, meters, readings and CSV import, tariffs, bills.
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
     path("meters/", views.meter_list, name="meter_list"),
